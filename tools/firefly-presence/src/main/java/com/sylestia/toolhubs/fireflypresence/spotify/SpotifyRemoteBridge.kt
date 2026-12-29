@@ -20,10 +20,7 @@ object SpotifyRemoteBridge {
         })
     }
 
-    /**
-     * Call once a confirmed Spotify track URI is available. Free accounts are checked before
-     * attempting an on-demand track; the bridge never substitutes a shuffled playlist.
-     */
+    /** Call once a confirmed Spotify track URI is available. */
     fun playTrack(context: Context, trackUri: String, onResult: (String) -> Unit) {
         if (!trackUri.startsWith("spotify:track:")) {
             onResult("A valid Spotify track URI is required.")
@@ -68,7 +65,8 @@ object SpotifyRemoteBridge {
             return
         }
         val params = ConnectionParams.Builder(clientId).setRedirectUri(REDIRECT_URI).showAuthView(showAuthView).build()
-        SpotifyAppRemote.connect(context.applicationContext, params, object : Connector.ConnectionListener {
+        val connectionContext = if (showAuthView) context else context.applicationContext
+        SpotifyAppRemote.connect(connectionContext, params, object : Connector.ConnectionListener {
             override fun onConnected(appRemote: SpotifyAppRemote) {
                 remote = appRemote
                 onConnected.invoke(appRemote)

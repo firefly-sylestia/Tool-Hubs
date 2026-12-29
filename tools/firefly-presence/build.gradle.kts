@@ -9,8 +9,8 @@ android {
         applicationId = "com.sylestia.toolhubs.fireflypresence"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.2.1"
         val spotifyClientId = providers.gradleProperty("spotifyClientId").orElse("").get()
         buildConfigField("String", "SPOTIFY_CLIENT_ID", "\"$spotifyClientId\"")
     }

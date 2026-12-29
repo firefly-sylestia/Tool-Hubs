@@ -2,6 +2,11 @@
 
 All notable changes to Tool-Hubs are recorded here, newest first.
 
+## [Firefly Presence 0.2.1]
+
+### Fixed
+- Keep the Activity context for Spotify's first-time authorization view while using the application context for background remote connections.
+
 ## [Firefly Presence 0.2.0]
 
 ### Added
