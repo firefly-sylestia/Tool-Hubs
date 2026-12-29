@@ -122,7 +122,7 @@ private fun FireflyPresenceApp() {
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Text("TOOL HUBS  /  MUSIC BRIDGE", color = Accent, fontSize = 11.sp, letterSpacing = 1.7.sp, fontWeight = FontWeight.Bold)
                 Text("Firefly Presence", color = Ink, fontSize = 31.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold)
-                Text("Carry your listening across apps.", color = Muted, fontSize = 15.sp)
+                Text("Amazon first. Spotify hand-off second.", color = Muted, fontSize = 15.sp)
             }
 
             Surface(
