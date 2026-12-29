@@ -15,7 +15,7 @@ import com.spotify.sdk.android.auth.AuthorizationResponse
  * App Remote then connects to Spotify's installed playback service.
  */
 object SpotifyRemoteBridge {
-    private const val REDIRECT_URI = "com.sylestia.toolhubs.fireflypresence://callback"
+    private const val REDIRECT_URI = SpotifyWebAuth.REDIRECT_URI
     private const val AUTH_REQUEST_CODE = 0x51F1
     private var remote: SpotifyAppRemote? = null
     private var pendingResult: ((String) -> Unit)? = null

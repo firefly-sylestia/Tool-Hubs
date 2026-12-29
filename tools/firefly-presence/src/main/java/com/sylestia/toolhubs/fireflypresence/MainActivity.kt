@@ -25,6 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -78,6 +80,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun FireflyPresenceApp() {
     val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
     var snapshot by remember { mutableStateOf(PlaybackSnapshot()) }
     var hasListenerAccess by remember { mutableStateOf(hasNotificationListenerAccess(context)) }
     var spotifyStatus by remember { mutableStateOf("Not connected") }
@@ -204,8 +207,11 @@ private fun FireflyPresenceApp() {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("SPOTIFY APP REMOTE", color = Accent, fontSize = 12.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.Bold)
                     Text(spotifyStatus, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Register this exact Redirect URI in your Spotify Developer Dashboard:", color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
+                    Text(SpotifyWebAuth.REDIRECT_URI, color = Ink, fontSize = 12.sp, lineHeight = 17.sp)
+                    OutlinedButton(onClick = { clipboard.setText(AnnotatedString(SpotifyWebAuth.REDIRECT_URI)) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink)) { Text("Copy redirect URI") }
                     Text(
-                        "Sign in through Spotify Accounts in an in-app browser tab. Your password is entered only on Spotify, and Firefly never sees it. This authorizes your Spotify account; App Remote playback still has its own installed-app connection requirement.",
+                        "Sign in through Spotify Accounts in a secure in-app browser tab. Your password is entered only on Spotify, and Firefly never sees it. This authorizes your Spotify account; App Remote playback still has its own installed-app connection requirement.",
                         color = Muted,
                         fontSize = 13.sp,
                         lineHeight = 19.sp

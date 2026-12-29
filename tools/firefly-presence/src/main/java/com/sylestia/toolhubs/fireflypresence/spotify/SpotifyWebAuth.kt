@@ -19,7 +19,7 @@ import java.util.UUID
  * Credentials are entered only on accounts.spotify.com, never in Firefly.
  */
 object SpotifyWebAuth {
-    private const val REDIRECT_URI = "com.sylestia.toolhubs.fireflypresence://callback"
+    const val REDIRECT_URI = "com.sylestia.toolhubs.fireflypresence://callback"
     private var expectedState: String? = null
     private var codeVerifier: String? = null
     private var resultCallback: ((String) -> Unit)? = null

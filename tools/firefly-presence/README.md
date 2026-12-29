@@ -34,6 +34,8 @@ It requires:
    com.sylestia.toolhubs.fireflypresence://callback
    ```
 
+   The value must match character-for-character: no spaces, no trailing slash, and keep the lowercase scheme/host exactly as shown. Firefly now includes a **Copy redirect URI** action so you can paste the same value into the dashboard. If Spotify reports `redirect_uri: Not matching configuration`, open your app Settings in the Developer Dashboard, replace any mistyped value with the URI above, and save.
+
 4. Add the Android package name:
 
    ```
