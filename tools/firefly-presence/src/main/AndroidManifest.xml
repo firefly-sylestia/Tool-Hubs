@@ -13,6 +13,17 @@
         android:supportsRtl="true"
         android:theme="@style/ToolHubsTheme"
         android:usesCleartextTraffic="false">
+        <activity android:name="com.spotify.sdk.android.auth.browser.RedirectUriReceiverActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="com.sylestia.toolhubs.fireflypresence"
+                    android:host="callback"
+                    android:pathPattern=".*" />
+            </intent-filter>
+        </activity>
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
