@@ -1,87 +1,58 @@
 package com.sylestia.toolhubs.fireflypresence.spotify
 
 import android.content.Context
-import android.os.Handler
-import android.os.Looper
-import android.os.SystemClock
-import com.sylestia.toolhubs.fireflypresence.BuildConfig
-import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
-import java.util.concurrent.atomic.AtomicBoolean
 
 data class SpotifyPlaybackSnapshot(
     val title: String = "",
     val artist: String = "",
     val album: String = "",
-    val progressMs: Long = 0L,
     val durationMs: Long = 0L,
     val isPlaying: Boolean = false,
-    val checkedAtElapsedMs: Long = 0L,
-    val message: String = "Sign in to Spotify to start live listening sync."
+    val sessionPresent: Boolean = false,
+    val message: String = "Waiting for Spotify playback. Play a song in Spotify."
 ) {
-    val hasTrack: Boolean get() = title.isNotBlank()
-    fun currentPosition(): Long =
-        (progressMs + if (isPlaying && checkedAtElapsedMs > 0L) SystemClock.elapsedRealtime() - checkedAtElapsedMs else 0L)
-            .coerceIn(0L, durationMs.coerceAtLeast(progressMs))
+    val hasTrack: Boolean get() = title.isNotBlank() || artist.isNotBlank()
 }
 
-/** Reads Spotify's confirmed currently-playing state; it never starts playback itself. */
-object SpotifyPlaybackSync {
-    private val running = AtomicBoolean(false)
-    private val main = Handler(Looper.getMainLooper())
+/** Reads Spotify metadata published by Android's active media session. No Spotify Web API required. */
+class SpotifyMediaSessionStore(context: Context) {
+    private val prefs = context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
 
-    fun start(context: Context, onUpdate: (SpotifyPlaybackSnapshot) -> Unit) {
-        if (!running.compareAndSet(false, true)) return
-        val app = context.applicationContext
-        Thread {
-            while (running.get()) {
-                val result = fetch(app)
-                main.post { if (running.get()) onUpdate(result) }
-                try { Thread.sleep(4000L) } catch (_: InterruptedException) { break }
-            }
-        }.apply { name = "Firefly-Spotify-Sync"; isDaemon = true }.start()
+    fun read(): SpotifyPlaybackSnapshot {
+        val present = prefs.getBoolean(KEY_SESSION, false)
+        val title = prefs.getString(KEY_TITLE, "").orEmpty()
+        val artist = prefs.getString(KEY_ARTIST, "").orEmpty()
+        val playing = prefs.getBoolean(KEY_PLAYING, false)
+        val message = when {
+            !present -> "Waiting for Spotify playback. Play a song in Spotify."
+            title.isBlank() -> "Spotify session detected; waiting for track details."
+            playing -> "Spotify track detected · playing"
+            else -> "Spotify track detected · paused"
+        }
+        return SpotifyPlaybackSnapshot(
+            title = title,
+            artist = artist,
+            album = prefs.getString(KEY_ALBUM, "").orEmpty(),
+            durationMs = prefs.getLong(KEY_DURATION, 0L),
+            isPlaying = playing,
+            sessionPresent = present,
+            message = message
+        )
     }
 
-    fun stop() { running.set(false) }
+    fun save(title: String, artist: String, album: String, durationMs: Long, isPlaying: Boolean, sessionPresent: Boolean) {
+        prefs.edit().putString(KEY_TITLE, title).putString(KEY_ARTIST, artist)
+            .putString(KEY_ALBUM, album).putLong(KEY_DURATION, durationMs)
+            .putBoolean(KEY_PLAYING, isPlaying).putBoolean(KEY_SESSION, sessionPresent).apply()
+    }
 
-    private fun fetch(context: Context): SpotifyPlaybackSnapshot {
-        val clientId = BuildConfig.SPOTIFY_CLIENT_ID
-        if (clientId.isBlank()) return SpotifyPlaybackSnapshot(message = "Add the Spotify Client ID to enable live sync.")
-        val token = SpotifyTokenStore.accessToken(context, clientId)
-            ?: return SpotifyPlaybackSnapshot(message = "Spotify is not connected. Sign in to enable live sync.")
-        val connection = (URL("https://api.spotify.com/v1/me/player/currently-playing").openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 10000
-            readTimeout = 10000
-            setRequestProperty("Authorization", "Bearer $token")
-            setRequestProperty("Accept", "application/json")
-        }
-        return try {
-            val status = connection.responseCode
-            if (status == 204) return SpotifyPlaybackSnapshot(message = "Spotify is connected. Nothing is currently playing.")
-            if (status == 401) return SpotifyPlaybackSnapshot(message = "Spotify session expired. Sign in again to resume live sync.")
-            if (status == 403) return SpotifyPlaybackSnapshot(message = "Spotify denied playback status access. Check the granted playback scopes and app access.")
-            if (status !in 200..299) return SpotifyPlaybackSnapshot(message = "Spotify playback check failed (HTTP $status).")
-            val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-            val item = json.optJSONObject("item") ?: return SpotifyPlaybackSnapshot(message = "Spotify is connected. No track details are available.")
-            val artists = item.optJSONArray("artists")
-            val artist = (0 until (artists?.length() ?: 0)).mapNotNull { artists?.optJSONObject(it)?.optString("name") }
-                .filter { it.isNotBlank() }.joinToString(", ")
-            SpotifyPlaybackSnapshot(
-                title = item.optString("name"),
-                artist = artist,
-                album = item.optJSONObject("album")?.optString("name").orEmpty(),
-                progressMs = json.optLong("progress_ms", 0L),
-                durationMs = item.optLong("duration_ms", 0L),
-                isPlaying = json.optBoolean("is_playing", false),
-                checkedAtElapsedMs = SystemClock.elapsedRealtime(),
-                message = if (json.optBoolean("is_playing", false)) "Spotify playback confirmed · syncing position" else "Spotify track detected · paused"
-            )
-        } catch (error: Exception) {
-            SpotifyPlaybackSnapshot(message = "Could not read Spotify playback: ${error.message ?: "network error"}")
-        } finally {
-            connection.disconnect()
-        }
+    companion object {
+        private const val PREFERENCES = "firefly_spotify_media_session"
+        private const val KEY_TITLE = "title"
+        private const val KEY_ARTIST = "artist"
+        private const val KEY_ALBUM = "album"
+        private const val KEY_DURATION = "duration"
+        private const val KEY_PLAYING = "playing"
+        private const val KEY_SESSION = "session"
     }
 }

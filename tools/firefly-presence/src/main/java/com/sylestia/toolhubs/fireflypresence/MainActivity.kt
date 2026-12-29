@@ -36,7 +36,7 @@ import com.sylestia.toolhubs.fireflypresence.playback.PlaybackSnapshot
 import com.sylestia.toolhubs.fireflypresence.playback.PlaybackSnapshotStore
 import com.sylestia.toolhubs.fireflypresence.spotify.SpotifyWebAuth
 import com.sylestia.toolhubs.fireflypresence.spotify.SpotifyRemoteBridge
-import com.sylestia.toolhubs.fireflypresence.spotify.SpotifyPlaybackSync
+import com.sylestia.toolhubs.fireflypresence.spotify.SpotifyMediaSessionStore
 import com.sylestia.toolhubs.fireflypresence.spotify.SpotifyPlaybackSnapshot
 import kotlinx.coroutines.delay
 
@@ -90,15 +90,11 @@ private fun FireflyPresenceApp() {
     var playbackClock by remember { mutableLongStateOf(0L) }
     LaunchedEffect(SpotifyConnectionStatus.value) { SpotifyConnectionStatus.value?.let { spotifyStatus = it; SpotifyConnectionStatus.value = null } }
 
-    DisposableEffect(Unit) {
-        SpotifyPlaybackSync.start(context) { spotifyPlayback = it }
-        onDispose { SpotifyPlaybackSync.stop() }
-    }
-
     LaunchedEffect(Unit) {
         while (true) {
             playbackClock = android.os.SystemClock.elapsedRealtime()
             snapshot = PlaybackSnapshotStore(context).read()
+            spotifyPlayback = SpotifyMediaSessionStore(context).read()
             hasListenerAccess = hasNotificationListenerAccess(context)
             delay(900)
         }
@@ -262,7 +258,7 @@ private fun FireflyPresenceApp() {
                         if (spotifyPlayback.album.isNotBlank()) Text(spotifyPlayback.album, color = Muted, fontSize = 12.sp)
                         Text(if (spotifyPlayback.isPlaying) "Now playing on Spotify" else "Paused on Spotify", color = Accent, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     }
-                    Text("Read-only sync from Spotify's confirmed playback state. Firefly does not fake playback or control the track from this panel.", color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
+                    Text("Detected directly from Spotify's Android media session using notification access. No Spotify Web API playback permission or Premium plan is needed.", color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
                 }
             }
 

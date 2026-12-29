@@ -6,6 +6,7 @@ import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.service.notification.NotificationListenerService
+import com.sylestia.toolhubs.fireflypresence.spotify.SpotifyMediaSessionStore
 
 /** Observes Amazon Music's public Android media-session metadata. */
 class AmazonPlaybackListener : NotificationListenerService() {
@@ -43,7 +44,7 @@ class AmazonPlaybackListener : NotificationListenerService() {
     private fun bindAmazonSessions(controllers: List<MediaController>) {
         callbacks.forEach { (controller, callback) -> controller.unregisterCallback(callback) }
         callbacks.clear()
-        controllers.filter { it.packageName == AMAZON_MUSIC_PACKAGE }.forEach { controller ->
+        controllers.filter { it.packageName == AMAZON_MUSIC_PACKAGE || it.packageName == SPOTIFY_PACKAGE }.forEach { controller ->
             val callback = object : MediaController.Callback() {
                 override fun onMetadataChanged(metadata: MediaMetadata?) = publish(controller)
                 override fun onPlaybackStateChanged(state: PlaybackState?) = publish(controller)
@@ -54,22 +55,27 @@ class AmazonPlaybackListener : NotificationListenerService() {
             publish(controller)
         }
         if (controllers.none { it.packageName == AMAZON_MUSIC_PACKAGE }) PlaybackSnapshotStore(this).clear()
+        if (controllers.none { it.packageName == SPOTIFY_PACKAGE }) SpotifyMediaSessionStore(this).save("", "", "", 0L, false, false)
     }
 
     private fun publish(controller: MediaController, sessionEnded: Boolean = false) {
         val metadata = controller.metadata
         val state = controller.playbackState?.state
-        PlaybackSnapshotStore(this).save(
-            title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty(),
-            artist = metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty(),
-            album = metadata?.getString(MediaMetadata.METADATA_KEY_ALBUM).orEmpty(),
-            durationMs = metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L,
-            isPlaying = !sessionEnded && state == PlaybackState.STATE_PLAYING,
-            sessionPresent = !sessionEnded
-        )
+        val title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty()
+        val artist = metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty()
+        val album = metadata?.getString(MediaMetadata.METADATA_KEY_ALBUM).orEmpty()
+        val duration = metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
+        val playing = !sessionEnded && state == PlaybackState.STATE_PLAYING
+        val present = !sessionEnded
+        if (controller.packageName == SPOTIFY_PACKAGE) {
+            SpotifyMediaSessionStore(this).save(title, artist, album, duration, playing, present)
+        } else if (controller.packageName == AMAZON_MUSIC_PACKAGE) {
+            PlaybackSnapshotStore(this).save(title, artist, album, duration, playing, present)
+        }
     }
 
     companion object {
         const val AMAZON_MUSIC_PACKAGE = "com.amazon.mp3"
+        const val SPOTIFY_PACKAGE = "com.spotify.music"
     }
 }
