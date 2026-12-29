@@ -33,6 +33,7 @@ import com.sylestia.toolhubs.fireflypresence.playback.AmazonPlaybackListener
 import com.sylestia.toolhubs.fireflypresence.playback.PlaybackSnapshot
 import com.sylestia.toolhubs.fireflypresence.playback.PlaybackSnapshotStore
 import com.sylestia.toolhubs.fireflypresence.spotify.SpotifyWebAuth
+import com.sylestia.toolhubs.fireflypresence.spotify.SpotifyRemoteBridge
 import kotlinx.coroutines.delay
 
 private val Ink = Color(0xFFF4F7FA)
@@ -80,7 +81,7 @@ private fun FireflyPresenceApp() {
     var snapshot by remember { mutableStateOf(PlaybackSnapshot()) }
     var hasListenerAccess by remember { mutableStateOf(hasNotificationListenerAccess(context)) }
     var spotifyStatus by remember { mutableStateOf("Not connected") }
-    LaunchedEffect(Unit) { SpotifyConnectionStatus.value?.let { spotifyStatus = it; SpotifyConnectionStatus.value = null } }
+    LaunchedEffect(SpotifyConnectionStatus.value) { SpotifyConnectionStatus.value?.let { spotifyStatus = it; SpotifyConnectionStatus.value = null } }
 
     LaunchedEffect(Unit) {
         while (true) {
