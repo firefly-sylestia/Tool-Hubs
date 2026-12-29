@@ -260,21 +260,14 @@ private fun FireflyPresenceApp() {
                         Text(spotifyPlayback.title, color = Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
                         Text(spotifyPlayback.artist, color = Muted, fontSize = 14.sp)
                         if (spotifyPlayback.album.isNotBlank()) Text(spotifyPlayback.album, color = Muted, fontSize = 12.sp)
-                        val position = (spotifyPlayback.progressMs + if (spotifyPlayback.isPlaying) (playbackClock - spotifyPlayback.checkedAtElapsedMs).coerceAtLeast(0L) else 0L)
-                            .coerceIn(0L, spotifyPlayback.durationMs.coerceAtLeast(spotifyPlayback.progressMs))
-                        Text("${formatPlaybackTime(position)} / ${formatPlaybackTime(spotifyPlayback.durationMs)}", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                        LinearProgressIndicator(
-                            progress = { if (spotifyPlayback.durationMs > 0L) (position.toFloat() / spotifyPlayback.durationMs).coerceIn(0f, 1f) else 0f },
-                            modifier = Modifier.fillMaxWidth(),
-                            color = Accent,
-                            trackColor = Color(0xFF293744)
-                        )
+                        Text(if (spotifyPlayback.isPlaying) "Now playing on Spotify" else "Paused on Spotify", color = Accent, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     }
                     Text("Read-only sync from Spotify's confirmed playback state. Firefly does not fake playback or control the track from this panel.", color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
                 }
             }
 
-            Text(\n                "Spotify Free can use manual search and the installed Spotify app. Starting an exact track remotely, Web API playback commands and the Web Playback SDK have Premium-related restrictions. Firefly never marks a song synced unless Spotify confirms playback.",
+            Text(
+                "Spotify Free can use manual search and the installed Spotify app. Starting an exact track remotely, Web API playback commands and the Web Playback SDK have Premium-related restrictions. Firefly never marks a song synced unless Spotify confirms playback.",
                 color = Muted,
                 fontSize = 12.sp,
                 lineHeight = 18.sp,
@@ -298,7 +291,7 @@ private fun hasNotificationListenerAccess(context: Context): Boolean {
     return enabled.split(':').any { it.equals(component, ignoreCase = true) }
 }
 
-private fun formatPlaybackTime(milliseconds: Long): String {\n    val totalSeconds = (milliseconds / 1000L).coerceAtLeast(0L)\n    return "%d:%02d".format(totalSeconds / 60L, totalSeconds % 60L)\n}\n\nprivate fun openSpotifySearch(context: Context, query: String) {
+private fun openSpotifySearch(context: Context, query: String) {
     val url = if (query.isBlank()) "https://open.spotify.com/" else "https://open.spotify.com/search/${Uri.encode(query)}"
     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
 }
