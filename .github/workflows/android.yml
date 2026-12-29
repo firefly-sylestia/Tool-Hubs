@@ -129,6 +129,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
             mkdir -p .ci
@@ -141,7 +142,30 @@ jobs:
           else
             echo "KEYSTORE_BASE64 is not set; falling back to the debug signing key."
           fi
-          gradle ${{ matrix.task }} --stacktrace --no-daemon
+          if [ -n "$SPOTIFY_CLIENT_ID" ]; then
+            gradle ${{ matrix.task }} -PspotifyClientId="$SPOTIFY_CLIENT_ID" --stacktrace --no-daemon
+          else
+            gradle ${{ matrix.task }} --stacktrace --no-daemon
+          fi
+
+      - name: Print Firefly Presence APK signing SHA-1
+        if: success() && matrix.name == 'firefly-presence'
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="$(find tools/firefly-presence/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
+          if [ -z "$apk" ]; then
+            echo "::error::Firefly Presence APK was not found."
+            exit 1
+          fi
+          apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          if [ -z "$apksigner" ]; then
+            echo "::error::Android apksigner was not found."
+            exit 1
+          fi
+          echo "=== Firefly Presence APK signing certificate ==="
+          "$apksigner" verify --print-certs "$apk" | tee "$RUNNER_TEMP/firefly-presence-certificate.txt"
+          echo "=== Copy the certificate SHA-1 digest into Spotify Developer Dashboard ==="
 
       - name: Upload downloadable release APK
         if: success()
