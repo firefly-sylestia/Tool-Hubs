@@ -32,7 +32,7 @@ import com.sylestia.toolhubs.designsystem.ToolHubsTheme
 import com.sylestia.toolhubs.fireflypresence.playback.AmazonPlaybackListener
 import com.sylestia.toolhubs.fireflypresence.playback.PlaybackSnapshot
 import com.sylestia.toolhubs.fireflypresence.playback.PlaybackSnapshotStore
-import com.sylestia.toolhubs.fireflypresence.spotify.SpotifyRemoteBridge
+import com.sylestia.toolhubs.fireflypresence.spotify.SpotifyWebAuth
 import kotlinx.coroutines.delay
 
 private val Ink = Color(0xFFF4F7FA)
@@ -40,12 +40,24 @@ private val Muted = Color(0xFFB6C2CF)
 private val Panel = Color(0xFF151F2B)
 private val PanelSoft = Color(0xFF101923)
 private val Accent = Color(0xFF68E2C4)
+private object SpotifyConnectionStatus { var value by mutableStateOf<String?>(null) }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         SpotifyRemoteBridge.initialize(applicationContext)
         setContent { ToolHubsTheme { FireflyPresenceApp() } }
+        SpotifyWebAuth.handleRedirect(intent?.data) { message ->
+            runOnUiThread { SpotifyConnectionStatus.value = message }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        SpotifyWebAuth.handleRedirect(intent.data) { message ->
+            runOnUiThread { SpotifyConnectionStatus.value = message }
+        }
     }
 
     // Spotify's built-in authorization opens the Spotify app temporarily. Do not
@@ -68,6 +80,7 @@ private fun FireflyPresenceApp() {
     var snapshot by remember { mutableStateOf(PlaybackSnapshot()) }
     var hasListenerAccess by remember { mutableStateOf(hasNotificationListenerAccess(context)) }
     var spotifyStatus by remember { mutableStateOf("Not connected") }
+    LaunchedEffect(Unit) { SpotifyConnectionStatus.value?.let { spotifyStatus = it; SpotifyConnectionStatus.value = null } }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -191,7 +204,7 @@ private fun FireflyPresenceApp() {
                     Text("SPOTIFY APP REMOTE", color = Accent, fontSize = 12.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.Bold)
                     Text(spotifyStatus, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "Sign in securely with Spotify. If Spotify is installed, Firefly can use your existing Spotify session; otherwise it opens Spotify's secure sign-in in an in-app browser. Your password is never handled by Firefly.",
+                        "Sign in through Spotify Accounts in an in-app browser tab. Your password is entered only on Spotify, and Firefly never sees it. This authorizes your Spotify account; App Remote playback still has its own installed-app connection requirement.",
                         color = Muted,
                         fontSize = 13.sp,
                         lineHeight = 19.sp
@@ -200,11 +213,11 @@ private fun FireflyPresenceApp() {
                         Button(
                             onClick = {
                                 spotifyStatus = "Opening secure Spotify sign-in…"
-                                SpotifyRemoteBridge.authorize(context as MainActivity) { spotifyStatus = it }
+                                SpotifyWebAuth.start(context as MainActivity) { spotifyStatus = it }
                             },
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1ED760), contentColor = Color(0xFF06210F))
-                        ) { Text("Sign in with Spotify") }
+                        ) { Text("Sign in inside Firefly") }
                     } else {
                         Text("Not configured yet · Spotify Web search above still works.", color = Color(0xFFFFC477), fontSize = 13.sp, fontWeight = FontWeight.Medium)
                         OutlinedButton(
