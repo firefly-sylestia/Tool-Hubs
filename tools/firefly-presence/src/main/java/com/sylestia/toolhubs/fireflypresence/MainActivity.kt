@@ -36,6 +36,8 @@ import com.sylestia.toolhubs.fireflypresence.playback.PlaybackSnapshot
 import com.sylestia.toolhubs.fireflypresence.playback.PlaybackSnapshotStore
 import com.sylestia.toolhubs.fireflypresence.spotify.SpotifyWebAuth
 import com.sylestia.toolhubs.fireflypresence.spotify.SpotifyRemoteBridge
+import com.sylestia.toolhubs.fireflypresence.spotify.SpotifyPlaybackSync
+import com.sylestia.toolhubs.fireflypresence.spotify.SpotifyPlaybackSnapshot
 import kotlinx.coroutines.delay
 
 private val Ink = Color(0xFFF4F7FA)
@@ -50,7 +52,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         SpotifyRemoteBridge.initialize(applicationContext)
         setContent { ToolHubsTheme { FireflyPresenceApp() } }
-        SpotifyWebAuth.handleRedirect(intent?.data) { message ->
+        SpotifyWebAuth.handleRedirect(this, intent?.data) { message ->
             runOnUiThread { SpotifyConnectionStatus.value = message }
         }
     }
@@ -58,7 +60,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        SpotifyWebAuth.handleRedirect(intent.data) { message ->
+        SpotifyWebAuth.handleRedirect(this, intent.data) { message ->
             runOnUiThread { SpotifyConnectionStatus.value = message }
         }
     }
@@ -84,10 +86,18 @@ private fun FireflyPresenceApp() {
     var snapshot by remember { mutableStateOf(PlaybackSnapshot()) }
     var hasListenerAccess by remember { mutableStateOf(hasNotificationListenerAccess(context)) }
     var spotifyStatus by remember { mutableStateOf("Not connected") }
+    var spotifyPlayback by remember { mutableStateOf(SpotifyPlaybackSnapshot()) }
+    var playbackClock by remember { mutableLongStateOf(0L) }
     LaunchedEffect(SpotifyConnectionStatus.value) { SpotifyConnectionStatus.value?.let { spotifyStatus = it; SpotifyConnectionStatus.value = null } }
+
+    DisposableEffect(Unit) {
+        SpotifyPlaybackSync.start(context) { spotifyPlayback = it }
+        onDispose { SpotifyPlaybackSync.stop() }
+    }
 
     LaunchedEffect(Unit) {
         while (true) {
+            playbackClock = android.os.SystemClock.elapsedRealtime()
             snapshot = PlaybackSnapshotStore(context).read()
             hasListenerAccess = hasNotificationListenerAccess(context)
             delay(900)
@@ -241,8 +251,30 @@ private fun FireflyPresenceApp() {
                 }
             }
 
-            Text(
-                "Spotify Free can use manual search and the installed Spotify app. Starting an exact track remotely, Web API playback commands and the Web Playback SDK have Premium-related restrictions. Firefly never marks a song synced unless Spotify confirms playback.",
+
+            Surface(color = Panel, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text("SPOTIFY LISTENING SYNC", color = Accent, fontSize = 12.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.Bold)
+                    Text(spotifyPlayback.message, color = if (spotifyPlayback.isPlaying) Accent else Muted, fontSize = 13.sp, lineHeight = 18.sp)
+                    if (spotifyPlayback.hasTrack) {
+                        Text(spotifyPlayback.title, color = Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                        Text(spotifyPlayback.artist, color = Muted, fontSize = 14.sp)
+                        if (spotifyPlayback.album.isNotBlank()) Text(spotifyPlayback.album, color = Muted, fontSize = 12.sp)
+                        val position = (spotifyPlayback.progressMs + if (spotifyPlayback.isPlaying) (playbackClock - spotifyPlayback.checkedAtElapsedMs).coerceAtLeast(0L) else 0L)
+                            .coerceIn(0L, spotifyPlayback.durationMs.coerceAtLeast(spotifyPlayback.progressMs))
+                        Text("${formatPlaybackTime(position)} / ${formatPlaybackTime(spotifyPlayback.durationMs)}", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        LinearProgressIndicator(
+                            progress = { if (spotifyPlayback.durationMs > 0L) (position.toFloat() / spotifyPlayback.durationMs).coerceIn(0f, 1f) else 0f },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = Accent,
+                            trackColor = Color(0xFF293744)
+                        )
+                    }
+                    Text("Read-only sync from Spotify's confirmed playback state. Firefly does not fake playback or control the track from this panel.", color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
+                }
+            }
+
+            Text(\n                "Spotify Free can use manual search and the installed Spotify app. Starting an exact track remotely, Web API playback commands and the Web Playback SDK have Premium-related restrictions. Firefly never marks a song synced unless Spotify confirms playback.",
                 color = Muted,
                 fontSize = 12.sp,
                 lineHeight = 18.sp,
@@ -266,7 +298,7 @@ private fun hasNotificationListenerAccess(context: Context): Boolean {
     return enabled.split(':').any { it.equals(component, ignoreCase = true) }
 }
 
-private fun openSpotifySearch(context: Context, query: String) {
+private fun formatPlaybackTime(milliseconds: Long): String {\n    val totalSeconds = (milliseconds / 1000L).coerceAtLeast(0L)\n    return "%d:%02d".format(totalSeconds / 60L, totalSeconds % 60L)\n}\n\nprivate fun openSpotifySearch(context: Context, query: String) {
     val url = if (query.isBlank()) "https://open.spotify.com/" else "https://open.spotify.com/search/${Uri.encode(query)}"
     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
 }

@@ -1,6 +1,7 @@
 package com.sylestia.toolhubs.fireflypresence.spotify
 
 import android.app.Activity
+import android.content.Context
 import android.net.Uri
 import androidx.browser.customtabs.CustomTabsClient
 import androidx.browser.customtabs.CustomTabsIntent
@@ -70,7 +71,7 @@ object SpotifyWebAuth {
         }
     }
 
-    fun handleRedirect(uri: Uri?, onComplete: (String) -> Unit): Boolean {
+    fun handleRedirect(context: Context, uri: Uri?, onComplete: (String) -> Unit): Boolean {
         if (uri == null || uri.scheme != "com.sylestia.toolhubs.fireflypresence" || uri.host != "callback") return false
         val expected = expectedState
         val verifier = codeVerifier
@@ -96,8 +97,9 @@ object SpotifyWebAuth {
 
         Thread {
             val message = try {
-                exchangeCode(code, verifier)
-                "Spotify account authorized successfully through the in-app browser. App Remote playback connection is a separate step."
+                val tokens = exchangeCode(code, verifier)
+                SpotifyTokenStore.save(context.applicationContext, tokens)
+                "Spotify account authorized successfully. Secure token storage is active; live playback sync is starting."
             } catch (error: Exception) {
                 "Spotify authorization returned, but token exchange failed: ${error.message ?: error.javaClass.simpleName}"
             }
@@ -106,7 +108,7 @@ object SpotifyWebAuth {
         return true
     }
 
-    private fun exchangeCode(code: String, verifier: String) {
+    private fun exchangeCode(code: String, verifier: String): JSONObject {
         val clientId = BuildConfig.SPOTIFY_CLIENT_ID
         val body = listOf(
             "client_id" to clientId,
@@ -135,7 +137,7 @@ object SpotifyWebAuth {
             }
             val json = JSONObject(response)
             if (json.optString("access_token").isBlank()) throw IllegalStateException("Spotify returned no access token")
-            // Deliberately do not persist tokens until encrypted token storage and refresh handling are added.
+            return json
         } finally {
             connection.disconnect()
         }
