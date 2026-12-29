@@ -53,7 +53,6 @@ object ShizukuSpotifyAssist {
         try {
             if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) bindService()
             else {
-                finish("Approve the Shizuku permission prompt to continue.")
                 Shizuku.requestPermission(REQUEST_CODE)
             }
         } catch (error: Exception) {
@@ -75,7 +74,6 @@ object ShizukuSpotifyAssist {
             val args = Shizuku.UserServiceArgs(ComponentName(context, ShizukuMediaControlService::class.java))
                 .daemon(false).processNameSuffix("spotifyassist").version(1)
             Shizuku.bindUserService(args, connection)
-            finish("Connecting to Shizuku…")
         } catch (error: Exception) {
             finish("Could not bind Shizuku service: ${error.message ?: error.javaClass.simpleName}")
         }
