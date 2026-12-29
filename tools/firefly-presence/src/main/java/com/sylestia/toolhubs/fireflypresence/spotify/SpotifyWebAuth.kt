@@ -2,6 +2,7 @@ package com.sylestia.toolhubs.fireflypresence.spotify
 
 import android.app.Activity
 import android.net.Uri
+import androidx.browser.customtabs.CustomTabsClient
 import androidx.browser.customtabs.CustomTabsIntent
 import com.sylestia.toolhubs.fireflypresence.BuildConfig
 import org.json.JSONObject
@@ -50,11 +51,17 @@ object SpotifyWebAuth {
             .build()
 
         try {
+            // Resolve a browser that explicitly supports Custom Tabs and pin the
+            // intent to it. Without this, Android may fall back to a full external
+            // browser activity, which looks like leaving Firefly.
+            val customTabsPackage = CustomTabsClient.getPackageName(activity, null)
+                ?: throw IllegalStateException("No browser with Custom Tabs support is installed. Install or update Chrome, then try again.")
             CustomTabsIntent.Builder()
                 .setShowTitle(true)
                 .build()
+                .also { it.intent.setPackage(customTabsPackage) }
                 .launchUrl(activity, url)
-            onResult("Spotify sign-in opened in Firefly's in-app browser. Complete approval to return here.")
+            onResult("Spotify sign-in opened in an in-app browser tab. Complete approval and return to Firefly.")
         } catch (error: Exception) {
             expectedState = null
             codeVerifier = null
