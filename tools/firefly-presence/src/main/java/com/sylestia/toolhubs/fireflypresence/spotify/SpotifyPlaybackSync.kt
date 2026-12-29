@@ -9,7 +9,7 @@ data class SpotifyPlaybackSnapshot(
     val durationMs: Long = 0L,
     val isPlaying: Boolean = false,
     val sessionPresent: Boolean = false,
-    val message: String = "Waiting for Spotify playback. Play a song in Spotify."
+    val message: String = "Amazon Music is the source. Play a track there; Firefly detects it independently of Spotify."
 ) {
     val hasTrack: Boolean get() = title.isNotBlank() || artist.isNotBlank()
 }
@@ -24,7 +24,7 @@ class SpotifyMediaSessionStore(context: Context) {
         val artist = prefs.getString(KEY_ARTIST, "").orEmpty()
         val playing = prefs.getBoolean(KEY_PLAYING, false)
         val message = when {
-            !present -> "Waiting for Spotify playback. Play a song in Spotify."
+            !present -> "No Spotify media session yet. Amazon Music detection continues independently."
             title.isBlank() -> "Spotify session detected; waiting for track details."
             playing -> "Spotify track detected · playing"
             else -> "Spotify track detected · paused"
