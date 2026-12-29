@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,6 +22,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -31,14 +33,20 @@ import com.sylestia.toolhubs.fireflypresence.playback.AmazonPlaybackListener
 import com.sylestia.toolhubs.fireflypresence.playback.PlaybackSnapshot
 import com.sylestia.toolhubs.fireflypresence.playback.PlaybackSnapshotStore
 import com.sylestia.toolhubs.fireflypresence.spotify.SpotifyRemoteBridge
-import com.sylestia.toolhubs.ui.HubBackdrop
 import kotlinx.coroutines.delay
+
+private val Ink = Color(0xFFF4F7FA)
+private val Muted = Color(0xFFB6C2CF)
+private val Panel = Color(0xFF151F2B)
+private val PanelSoft = Color(0xFF101923)
+private val Accent = Color(0xFF68E2C4)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent { ToolHubsTheme { FireflyPresenceApp() } }
     }
+
     override fun onStop() {
         SpotifyRemoteBridge.disconnect()
         super.onStop()
@@ -56,71 +64,167 @@ private fun FireflyPresenceApp() {
         while (true) {
             snapshot = PlaybackSnapshotStore(context).read()
             hasListenerAccess = hasNotificationListenerAccess(context)
-            delay(1_000)
+            delay(900)
         }
     }
 
-    HubBackdrop {
-        Surface(color = Color.Transparent, modifier = Modifier.fillMaxSize()) {
-            Column(
-                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 26.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp)
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text("FIREFLY PRESENCE", color = MaterialTheme.colorScheme.secondary, fontSize = 11.sp, letterSpacing = 2.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Let your listening\ntravel with you.", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.SemiBold)
-                    Text("A bridge between the music you play and the music you want to keep track of.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f))) {
-                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                            Icon(Icons.Rounded.Sensors, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-                            Text("AMAZON MUSIC", style = MaterialTheme.typography.labelLarge, letterSpacing = 1.2.sp)
-                        }
-                        if (snapshot.hasTrack) {
-                            Text(snapshot.title.ifBlank { "Unknown track" }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                            Text(snapshot.artist.ifBlank { "Artist unavailable" }, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (snapshot.album.isNotBlank()) Text(snapshot.album, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                            Text(if (snapshot.isPlaying) "Playback detected" else "Session found · not currently playing", color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.labelMedium)
-                            OutlinedButton(onClick = { openSpotifySearch(context, snapshot.spotifySearchQuery) }, modifier = Modifier.fillMaxWidth(), enabled = snapshot.spotifySearchQuery.isNotBlank()) {
-                                Icon(Icons.Rounded.MusicNote, contentDescription = null)
-                                Text("Find this track on Spotify")
-                                Icon(Icons.Rounded.OpenInNew, contentDescription = null)
-                            }
-                        } else {
-                            Text("Waiting for a track", style = MaterialTheme.typography.titleLarge)
-                            Text(if (hasListenerAccess) "Play something in Amazon Music. Firefly will read its active media-session details here." else "Give Firefly notification access to detect Amazon Music's media session.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f))) {
-                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                            Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-                            Text("DETECTION ACCESS", style = MaterialTheme.typography.labelLarge, letterSpacing = 1.2.sp)
-                        }
-                        Text(if (hasListenerAccess) "Connected to Android media sessions" else "Notification access is not enabled", fontWeight = FontWeight.Medium)
-                        Text("Android requires this user-granted permission before an app can inspect active media sessions. Firefly only reads metadata such as title, artist and album.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                        Button(onClick = { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }, modifier = Modifier.fillMaxWidth()) {
-                            Text(if (hasListenerAccess) "Manage notification access" else "Enable detection")
-                        }
-                    }
-                }
-                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))) {
-                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("SPOTIFY REMOTE", style = MaterialTheme.typography.labelLarge, letterSpacing = 1.2.sp)
-                        Text(spotifyStatus, fontWeight = FontWeight.Medium)
-                        Text("Authorize Firefly once. It can then send supported commands to the installed Spotify app without opening its player screen. Exact-track playback depends on your account's on-demand capability.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                        Button(onClick = { SpotifyRemoteBridge.authorize(context) { spotifyStatus = it } }, modifier = Modifier.fillMaxWidth(), enabled = BuildConfig.SPOTIFY_CLIENT_ID.isNotBlank()) {
-                            Text("Connect to Spotify")
-                        }
-                        if (BuildConfig.SPOTIFY_CLIENT_ID.isBlank()) Text("Spotify developer Client ID is not configured in this build.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-                Text("Amazon detection runs through Android's media-session listener. Spotify remote connections are short-lived and are released after an operation, allowing Spotify to continue playback in its own background service. Automatic track matching is the next milestone.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                Spacer(Modifier.height(12.dp))
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Brush.linearGradient(listOf(Color(0xFF080D14), Color(0xFF101D29), Color(0xFF0A151D))))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text("TOOL HUBS  /  MUSIC BRIDGE", color = Accent, fontSize = 11.sp, letterSpacing = 1.7.sp, fontWeight = FontWeight.Bold)
+                Text("Firefly Presence", color = Ink, fontSize = 31.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold)
+                Text("Carry your listening across apps.", color = Muted, fontSize = 15.sp)
             }
+
+            Surface(
+                color = Panel,
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Icon(Icons.Rounded.Sensors, contentDescription = null, tint = Accent)
+                        Text("AMAZON MUSIC", color = Accent, fontSize = 12.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.weight(1f))
+                        StatusPill(if (snapshot.isPlaying) "PLAYING" else if (snapshot.hasTrack) "PAUSED" else "WAITING", snapshot.isPlaying)
+                    }
+                    if (snapshot.hasTrack) {
+                        Text(snapshot.title.ifBlank { "Unknown track" }, color = Ink, fontSize = 21.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold)
+                        Text(snapshot.artist.ifBlank { "Artist unavailable" }, color = Muted, fontSize = 15.sp)
+                        if (snapshot.album.isNotBlank()) Text(snapshot.album, color = Muted, fontSize = 13.sp)
+                        OutlinedButton(
+                            onClick = { openSpotifySearch(context, snapshot.spotifySearchQuery) },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = snapshot.spotifySearchQuery.isNotBlank(),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink)
+                        ) {
+                            Icon(Icons.Rounded.MusicNote, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Find this track on Spotify")
+                            Spacer(Modifier.weight(1f))
+                            Icon(Icons.Rounded.OpenInNew, contentDescription = null)
+                        }
+                    } else {
+                        Text("Waiting for a track", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            if (hasListenerAccess) "Start a song in Amazon Music. Firefly will pick up its title and artist in the background."
+                            else "Enable notification access below, then play a song in Amazon Music.",
+                            color = Muted,
+                            fontSize = 14.sp,
+                            lineHeight = 20.sp
+                        )
+                    }
+                }
+            }
+
+            Surface(color = PanelSoft, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = Accent)
+                        Text("BACKGROUND DETECTION", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    Text(
+                        if (hasListenerAccess) "Permission enabled" else "Permission needed",
+                        color = if (hasListenerAccess) Accent else Color(0xFFFFC477),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text("Android lets Firefly read active media-session metadata after you grant this access. It does not read audio or record sound.", color = Muted, fontSize = 13.sp, lineHeight = 19.sp)
+                    Button(
+                        onClick = { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color(0xFF06251F))
+                    ) {
+                        Text(if (hasListenerAccess) "Manage detection access" else "Enable detection")
+                    }
+                }
+            }
+
+            Surface(color = Panel, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("SPOTIFY WEB", color = Accent, fontSize = 12.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.Bold)
+                    Text("Works without a developer account", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Search Spotify's public web catalogue and open the result in Spotify. No Client ID, OAuth setup or Premium subscription is needed for this manual hand-off.",
+                        color = Muted,
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp
+                    )
+                    Button(
+                        onClick = {
+                            val query = if (snapshot.hasTrack) snapshot.spotifySearchQuery else ""
+                            openSpotifySearch(context, query)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color(0xFF06251F))
+                    ) {
+                        Icon(Icons.Rounded.OpenInNew, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (snapshot.hasTrack) "Search current track on Spotify" else "Open Spotify Web")
+                    }
+                }
+            }
+
+            Surface(color = PanelSoft, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("SPOTIFY APP REMOTE", color = Accent, fontSize = 12.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.Bold)
+                    Text(spotifyStatus, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "This is the deeper integration: control the Spotify app already installed, without opening its player screen. It needs a Spotify Developer Client ID, but not a Client Secret in the Android app.",
+                        color = Muted,
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp
+                    )
+                    if (BuildConfig.SPOTIFY_CLIENT_ID.isNotBlank()) {
+                        Button(
+                            onClick = { SpotifyRemoteBridge.authorize(context) { spotifyStatus = it } },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1ED760), contentColor = Color(0xFF06210F))
+                        ) { Text("Connect installed Spotify") }
+                    } else {
+                        Text("Not configured yet · Spotify Web search above still works.", color = Color(0xFFFFC477), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        OutlinedButton(
+                            onClick = { openDeveloperDashboard(context) },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink)
+                        ) {
+                            Text("Open Spotify Developer Dashboard")
+                            Spacer(Modifier.weight(1f))
+                            Icon(Icons.Rounded.OpenInNew, contentDescription = null)
+                        }
+                        Text("You only need to create an app and copy its Client ID into the local Gradle property. Steps are in the setup guide below.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
+                    }
+                }
+            }
+
+            Text(
+                "Spotify Free can use manual search and the installed Spotify app. Starting an exact track remotely, Web API playback commands and the Web Playback SDK have Premium-related restrictions. Firefly never marks a song synced unless Spotify confirms playback.",
+                color = Muted,
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
+                modifier = Modifier.padding(horizontal = 2.dp)
+            )
+            Spacer(Modifier.height(12.dp))
         }
+    }
+}
+
+@Composable
+private fun StatusPill(label: String, active: Boolean) {
+    Surface(color = if (active) Color(0xFF17483E) else Color(0xFF27313C), shape = RoundedCornerShape(50)) {
+        Text(label, color = if (active) Accent else Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
     }
 }
 
@@ -131,5 +235,10 @@ private fun hasNotificationListenerAccess(context: Context): Boolean {
 }
 
 private fun openSpotifySearch(context: Context, query: String) {
-    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://open.spotify.com/search/${Uri.encode(query)}")))
+    val url = if (query.isBlank()) "https://open.spotify.com/" else "https://open.spotify.com/search/${Uri.encode(query)}"
+    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+}
+
+private fun openDeveloperDashboard(context: Context) {
+    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://developer.spotify.com/dashboard")))
 }
