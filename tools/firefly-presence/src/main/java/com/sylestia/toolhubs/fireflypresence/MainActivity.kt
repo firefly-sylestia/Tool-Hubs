@@ -89,7 +89,9 @@ private fun FireflyPresenceApp() {
     var spotifyStatus by remember { mutableStateOf("Not connected") }
     var spotifyPlayback by remember { mutableStateOf(SpotifyPlaybackSnapshot()) }
     var playbackClock by remember { mutableLongStateOf(0L) }
-    var shizukuStatus by remember { mutableStateOf("Shizuku not connected") }
+    var shizukuStatus by remember { mutableStateOf("Checking Shizuku…") }
+    var shizukuConnection by remember { mutableStateOf(ShizukuSpotifyAssist.connectionState()) }
+    var showAdvanced by remember { mutableStateOf(false) }
     LaunchedEffect(SpotifyConnectionStatus.value) { SpotifyConnectionStatus.value?.let { spotifyStatus = it; SpotifyConnectionStatus.value = null } }
 
     LaunchedEffect(Unit) {
@@ -98,6 +100,7 @@ private fun FireflyPresenceApp() {
             snapshot = PlaybackSnapshotStore(context).read()
             spotifyPlayback = SpotifyMediaSessionStore(context).read()
             hasListenerAccess = hasNotificationListenerAccess(context)
+            shizukuConnection = ShizukuSpotifyAssist.connectionState()
             delay(900)
         }
     }
@@ -163,6 +166,7 @@ private fun FireflyPresenceApp() {
                 }
             }
 
+            if (!hasListenerAccess) {
             Surface(color = PanelSoft, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -186,6 +190,46 @@ private fun FireflyPresenceApp() {
                 }
             }
 
+            }
+
+            if (!shizukuConnection.ready) {
+                Surface(color = PanelSoft, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("SHIZUKU", color = Accent, fontSize = 11.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.weight(1f))
+                            StatusPill(if (shizukuConnection.running) "PERMISSION NEEDED" else "OFFLINE", false)
+                        }
+                        Text(shizukuConnection.label, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text(if (shizukuConnection.running) "The Shizuku service is reachable. Firefly still needs its own permission grant."
+                            else "Start Shizuku using Wireless Debugging. This status updates automatically when its service connects.",
+                            color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
+                        Button(onClick = {
+                            if (shizukuConnection.running) {
+                                ShizukuSpotifyAssist.requestAccess(context) { message ->
+                                    shizukuStatus = message
+                                    shizukuConnection = ShizukuSpotifyAssist.connectionState()
+                                }
+                            } else {
+                                val launch = context.packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api")
+                                if (launch != null) context.startActivity(launch)
+                                else shizukuStatus = "Install Shizuku, then start it with Wireless Debugging."
+                            }
+                        }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color(0xFF06251F))) {
+                            Text(if (shizukuConnection.running) "Grant Firefly permission" else "Open Shizuku")
+                        }
+                        if (shizukuStatus.isNotBlank() && shizukuStatus != "Checking Shizuku…") {
+                            Text(shizukuStatus, color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                        }
+                    }
+                }
+            }
+
+            TextButton(onClick = { showAdvanced = !showAdvanced }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (showAdvanced) "Hide connection options" else "Connection & account options", color = Muted)
+            }
+
+            if (showAdvanced) {
             Surface(color = Panel, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("SPOTIFY WEB", color = Accent, fontSize = 12.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.Bold)
@@ -250,6 +294,8 @@ private fun FireflyPresenceApp() {
             }
 
 
+            }
+
             Surface(color = Panel, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Text("SPOTIFY LISTENING SYNC", color = Accent, fontSize = 12.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.Bold)
@@ -261,19 +307,21 @@ private fun FireflyPresenceApp() {
                         Text(if (spotifyPlayback.isPlaying) "Now playing on Spotify" else "Paused on Spotify", color = Accent, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     }
                     Text("Detected directly from Spotify's Android media session using notification access. No Spotify Web API playback permission or Premium plan is needed.", color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
+                    if (shizukuConnection.ready) {
                     Divider(color = Color(0xFF263543))
-                    Text("SHIZUKU BACKGROUND ASSIST", color = Accent, fontSize = 11.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold)
-                    Text(shizukuStatus, color = Muted, fontSize = 13.sp, lineHeight = 18.sp)
-                    Button(onClick = {
-                        shizukuStatus = "Checking Shizuku and Spotify session…"
-                        ShizukuSpotifyAssist.resume(context) { result -> shizukuStatus = result }
-                    }, enabled = spotifyPlayback.sessionPresent && !spotifyPlayback.isPlaying, modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color(0xFF06251F), disabledContainerColor = Color(0xFF27313C), disabledContentColor = Muted)
-                    ) { Text("Resume Spotify in background") }
-                    Text(if (!spotifyPlayback.sessionPresent) "A Spotify media session must already exist. If Spotify has been force-stopped, open it once first."
-                        else if (spotifyPlayback.isPlaying) "Spotify is already playing."
-                        else "Uses Shizuku (ADB) to send Play only after a Spotify session is detected. Android may still route media keys to its current active session.",
-                        color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                        Text("SHIZUKU BACKGROUND ASSIST", color = Accent, fontSize = 11.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold)
+                        Text(shizukuStatus, color = Muted, fontSize = 13.sp, lineHeight = 18.sp)
+                        Button(onClick = {
+                            shizukuStatus = "Checking Shizuku and Spotify session…"
+                            ShizukuSpotifyAssist.resume(context) { result -> shizukuStatus = result }
+                        }, enabled = spotifyPlayback.sessionPresent && !spotifyPlayback.isPlaying, modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color(0xFF06251F), disabledContainerColor = Color(0xFF27313C), disabledContentColor = Muted)
+                        ) { Text("Resume Spotify in background") }
+                        Text(if (!spotifyPlayback.sessionPresent) "A Spotify media session must already exist. If Spotify has been force-stopped, open it once first."
+                            else if (spotifyPlayback.isPlaying) "Spotify is already playing."
+                            else "Uses Shizuku (ADB) to send Play only after a Spotify session is detected. Android may still route media keys to its current active session.",
+                            color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                    }
                 }
             }
 
