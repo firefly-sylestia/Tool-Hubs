@@ -11,6 +11,7 @@ android {
         targetSdk = 37
         versionCode = 3
         versionName = "0.2.1"
+        missingDimensionStrategy("auth", "auth")
         val spotifyClientId = providers.gradleProperty("spotifyClientId").orElse("").get()
         buildConfigField("String", "SPOTIFY_CLIENT_ID", "\"$spotifyClientId\"")
     }
@@ -54,6 +55,7 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
     implementation("com.spotify:spotify-app-remote-release:0.8.0@aar")
+    implementation("com.spotify.android:auth:5.0.0")
     implementation(libs.gson)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
