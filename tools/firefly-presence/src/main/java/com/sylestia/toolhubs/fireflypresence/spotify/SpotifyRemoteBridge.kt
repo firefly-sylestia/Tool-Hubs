@@ -117,9 +117,14 @@ object SpotifyRemoteBridge {
             .setRedirectUri(REDIRECT_URI)
             .showAuthView(showAuthView)
             .build()
+        val context = appContext
+        if (context == null) {
+            onFailure(IllegalStateException("Spotify bridge has not been initialized"))
+            return
+        }
         SpotifyAppRemote.connect(
             // App Remote needs the Spotify app installed; Activity is not required here.
-            appContext,
+            context,
             params,
             object : Connector.ConnectionListener {
                 override fun onConnected(appRemote: SpotifyAppRemote) {
