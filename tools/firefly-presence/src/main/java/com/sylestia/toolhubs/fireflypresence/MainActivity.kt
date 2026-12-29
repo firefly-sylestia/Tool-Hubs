@@ -200,7 +200,7 @@ private fun FireflyPresenceApp() {
                         Button(
                             onClick = {
                                 spotifyStatus = "Opening secure Spotify sign-in…"
-                                SpotifyRemoteBridge.authorize(this@MainActivity) { spotifyStatus = it }
+                                SpotifyRemoteBridge.authorize(context as MainActivity) { spotifyStatus = it }
                             },
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1ED760), contentColor = Color(0xFF06210F))
