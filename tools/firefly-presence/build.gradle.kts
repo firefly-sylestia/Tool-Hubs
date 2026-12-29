@@ -15,7 +15,7 @@ android {
         val spotifyClientId = providers.gradleProperty("spotifyClientId").orElse("").get()
         buildConfigField("String", "SPOTIFY_CLIENT_ID", "\"$spotifyClientId\"")
     }
-    buildFeatures { compose = true; buildConfig = true }
+    buildFeatures { compose = true; buildConfig = true; aidl = true }
     val releaseKeystorePath = System.getenv("RELEASE_KEYSTORE_PATH")
     val hasReleaseKeystore = !releaseKeystorePath.isNullOrBlank()
     signingConfigs {
@@ -57,6 +57,8 @@ dependencies {
     implementation("com.spotify:spotify-app-remote-release:0.8.0@aar")
     implementation("com.spotify.android:auth:5.0.0")
     implementation("androidx.browser:browser:1.9.0")
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
     implementation(libs.gson)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

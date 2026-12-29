@@ -38,6 +38,7 @@ import com.sylestia.toolhubs.fireflypresence.spotify.SpotifyWebAuth
 import com.sylestia.toolhubs.fireflypresence.spotify.SpotifyRemoteBridge
 import com.sylestia.toolhubs.fireflypresence.spotify.SpotifyMediaSessionStore
 import com.sylestia.toolhubs.fireflypresence.spotify.SpotifyPlaybackSnapshot
+import com.sylestia.toolhubs.fireflypresence.shizuku.ShizukuSpotifyAssist
 import kotlinx.coroutines.delay
 
 private val Ink = Color(0xFFF4F7FA)
@@ -88,6 +89,7 @@ private fun FireflyPresenceApp() {
     var spotifyStatus by remember { mutableStateOf("Not connected") }
     var spotifyPlayback by remember { mutableStateOf(SpotifyPlaybackSnapshot()) }
     var playbackClock by remember { mutableLongStateOf(0L) }
+    var shizukuStatus by remember { mutableStateOf("Shizuku not connected") }
     LaunchedEffect(SpotifyConnectionStatus.value) { SpotifyConnectionStatus.value?.let { spotifyStatus = it; SpotifyConnectionStatus.value = null } }
 
     LaunchedEffect(Unit) {
@@ -259,6 +261,19 @@ private fun FireflyPresenceApp() {
                         Text(if (spotifyPlayback.isPlaying) "Now playing on Spotify" else "Paused on Spotify", color = Accent, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     }
                     Text("Detected directly from Spotify's Android media session using notification access. No Spotify Web API playback permission or Premium plan is needed.", color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
+                    Divider(color = Color(0xFF263543))
+                    Text("SHIZUKU BACKGROUND ASSIST", color = Accent, fontSize = 11.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold)
+                    Text(shizukuStatus, color = Muted, fontSize = 13.sp, lineHeight = 18.sp)
+                    Button(onClick = {
+                        shizukuStatus = "Checking Shizuku and Spotify session…"
+                        ShizukuSpotifyAssist.resume(context) { result -> shizukuStatus = result }
+                    }, enabled = spotifyPlayback.sessionPresent && !spotifyPlayback.isPlaying, modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color(0xFF06251F), disabledContainerColor = Color(0xFF27313C), disabledContentColor = Muted)
+                    ) { Text("Resume Spotify in background") }
+                    Text(if (!spotifyPlayback.sessionPresent) "A Spotify media session must already exist. If Spotify has been force-stopped, open it once first."
+                        else if (spotifyPlayback.isPlaying) "Spotify is already playing."
+                        else "Uses Shizuku (ADB) to send Play only after a Spotify session is detected. Android may still route media keys to its current active session.",
+                        color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
                 }
             }
 
