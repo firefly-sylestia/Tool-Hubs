@@ -1,9 +1,7 @@
 package com.sylestia.toolhubs.fireflypresence
 
 import android.content.ComponentName
-import com.spotify.sdk.android.auth.AuthorizationClient
 import android.content.Context
-import android.content.Intent
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
