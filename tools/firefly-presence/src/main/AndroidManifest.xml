@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <queries>
+        <package android:name="com.amazon.mp3" />
+        <package android:name="com.spotify.music" />
+    </queries>
+    <application
+        android:allowBackup="false"
+        android:label="Firefly Presence"
+        android:icon="@drawable/ic_firefly_presence"
+        android:roundIcon="@drawable/ic_firefly_presence"
+        android:supportsRtl="true"
+        android:theme="@style/ToolHubsTheme"
+        android:usesCleartextTraffic="false">
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <service
+            android:name=".playback.AmazonPlaybackListener"
+            android:label="Firefly Presence playback detection"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

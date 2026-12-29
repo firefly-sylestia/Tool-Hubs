@@ -2,6 +2,16 @@
 
 All notable changes to Tool-Hubs are recorded here, newest first.
 
+## [Firefly Presence 0.1.0]
+
+### Added
+- Initial standalone Android app module.
+- Amazon Music media-session detection through Android's user-granted notification-listener access.
+- Live display of track title, artist, album and playback state.
+- Manual Spotify search hand-off with explicit disclosure that it does not create Spotify playback or history.
+- App-specific README documenting permissions, platform limits and next milestones.
+
+
 Network Switcher is the actively developed module. Some earlier release bumps were made without a
 version-named commit, so the entries below `0.7.1` are reconstructed from commit history and grouped
 conservatively rather than split into invented version numbers.

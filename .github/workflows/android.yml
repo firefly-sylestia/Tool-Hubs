@@ -90,6 +90,9 @@ jobs:
           - name: june
             task: :tools:june:assembleRelease
             apk: tools/june/build/outputs/apk/release/*.apk
+          - name: firefly-presence
+            task: :tools:firefly-presence:assembleRelease
+            apk: tools/firefly-presence/build/outputs/apk/release/*.apk
 
     steps:
       - name: Check out Tool Hubs
