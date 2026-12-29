@@ -1,7 +1,9 @@
 package com.sylestia.toolhubs.fireflypresence
 
 import android.content.ComponentName
+import com.spotify.sdk.android.auth.AuthorizationClient
 import android.content.Context
+import android.content.Intent
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -50,6 +52,11 @@ class MainActivity : ComponentActivity() {
     // Spotify's built-in authorization opens the Spotify app temporarily. Do not
     // disconnect from onStop(): Android calls it during that hand-off, which can
     // cancel the very authorization flow we are trying to complete.
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        SpotifyRemoteBridge.handleAuthorizationResult(requestCode, resultCode, data)
+    }
+
     override fun onDestroy() {
         if (isFinishing) SpotifyRemoteBridge.disconnect()
         super.onDestroy()
@@ -185,7 +192,7 @@ private fun FireflyPresenceApp() {
                     Text("SPOTIFY APP REMOTE", color = Accent, fontSize = 12.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.Bold)
                     Text(spotifyStatus, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "This is the deeper integration: control the Spotify app already installed, without opening its player screen. It needs a Spotify Developer Client ID, but not a Client Secret in the Android app.",
+                        "Sign in securely with Spotify. If Spotify is installed, Firefly can use your existing Spotify session; otherwise it opens Spotify's secure sign-in in an in-app browser. Your password is never handled by Firefly.",
                         color = Muted,
                         fontSize = 13.sp,
                         lineHeight = 19.sp
@@ -193,12 +200,12 @@ private fun FireflyPresenceApp() {
                     if (BuildConfig.SPOTIFY_CLIENT_ID.isNotBlank()) {
                         Button(
                             onClick = {
-                                spotifyStatus = "Opening Spotify authorization…"
-                                SpotifyRemoteBridge.authorize(context) { spotifyStatus = it }
+                                spotifyStatus = "Opening secure Spotify sign-in…"
+                                SpotifyRemoteBridge.authorize(this@MainActivity) { spotifyStatus = it }
                             },
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1ED760), contentColor = Color(0xFF06210F))
-                        ) { Text("Connect installed Spotify") }
+                        ) { Text("Sign in with Spotify") }
                     } else {
                         Text("Not configured yet · Spotify Web search above still works.", color = Color(0xFFFFC477), fontSize = 13.sp, fontWeight = FontWeight.Medium)
                         OutlinedButton(
