@@ -9,8 +9,10 @@ android {
         applicationId = "com.sylestia.toolhubs.fireflypresence"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
+        val spotifyClientId = providers.gradleProperty("spotifyClientId").orElse("").get()
+        buildConfigField("String", "SPOTIFY_CLIENT_ID", "\"$spotifyClientId\"")
     }
     buildFeatures { compose = true; buildConfig = true }
     val releaseKeystorePath = System.getenv("RELEASE_KEYSTORE_PATH")
@@ -51,5 +53,7 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
+    implementation("com.spotify:spotify-app-remote-release:0.8.0@aar")
+    implementation(libs.gson)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

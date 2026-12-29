@@ -11,6 +11,12 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        ivy {
+            name = "SpotifyAndroidSdk"
+            url = uri("https://github.com/spotify/android-sdk/releases/download/v0.8.0-appremote_v2.1.0-auth")
+            patternLayout { artifact("[artifact]-[revision].[ext]") }
+            metadataSources { artifact() }
+        }
     }
 }
 

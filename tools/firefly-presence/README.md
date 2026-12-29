@@ -1,40 +1,32 @@
 # Firefly Presence
 
-Firefly Presence is a standalone Android app that detects Amazon Music playback and helps hand the
-matching track to Spotify. It is a separate module and does not modify Chime, Network Switcher,
-Data Warden, JUNE, or the shared design system.
+Firefly Presence detects Amazon Music playback and can remotely control the Spotify app installed on the same device. It is isolated from the other Tool-Hubs apps.
 
 ## Current implementation
 
-- Uses Android's NotificationListenerService access to subscribe to active media sessions.
-- Reads Amazon Music's public MediaSession metadata: title, artist, album and duration.
-- Shows whether the Amazon Music session is currently playing.
-- Opens a Spotify web search for the detected title and artist for a user-confirmed hand-off.
-- Keeps the last observed session snapshot locally in app-private preferences.
+- Android notification-listener access observes Amazon Music media sessions and track metadata.
+- Spotify's official Android App Remote SDK is integrated.
+- A one-time authorization flow connects Firefly to the installed Spotify app.
+- The remote controller includes an exact-track command that checks the account's on-demand capability and verifies Spotify's player state.
+- The existing Spotify search hand-off remains available.
 
-## Important Spotify limits
+## Background model
 
-The search hand-off is not Spotify playback. It does not create Spotify Listening Activity or insert
-tracks into Spotify's official listening history. Those only reflect playback Spotify itself records.
-Spotify's documented playback-control features have Premium requirements for starting arbitrary
-track URIs; OAuth does not remove that restriction. Firefly must verify real Spotify player state
-before reporting a successful sync.
+Amazon media-session detection continues while Firefly's UI is not open. The Spotify bridge is designed for short-lived connections: connect when a confirmed Spotify URI is ready, send the command, verify the player state, then disconnect. Spotify itself owns audio playback and continues in its own background service. Firefly does not keep a permanent App Remote connection alive.
 
-Samsung per-app audio routing and volume are user-configured through Samsung's own sound controls.
-A normal third-party app cannot silently set another app's private per-app volume using public Android
-APIs.
+## Setup
 
-## Next milestones
+1. Create an app in the Spotify Developer Dashboard.
+2. Register redirect URI: com.sylestia.toolhubs.fireflypresence://callback
+3. Add this to your local Gradle gradle.properties (do not commit credentials): spotifyClientId=YOUR_SPOTIFY_CLIENT_ID
+4. Install Spotify, sign in, open Firefly and authorize remote control once.
 
-1. Add Spotify OAuth Authorization Code with PKCE and account capability diagnostics.
-2. Add Spotify catalogue search, exact-version matching and a confirmation screen for ambiguous
-   versions.
-3. Add supported Spotify playback hand-off and verify the active Spotify player state; never fake
-   listening history.
-4. Add Samsung audio-routing guidance and integration diagnostics.
+## Spotify Free
 
-## Permissions
+Spotify requires the canPlayOnDemand capability for an individual track URI. Firefly checks this before sending the command. A Free account may not be allowed to start an exact track on demand; the app must not silently substitute a shuffled playlist. Spotify listening history only reflects actual Spotify playback.
 
-Enable Notification access for Firefly Presence in Android Settings. Android requires this
-user-granted access for active media-session observation. Firefly does not request microphone,
-accessibility, root or Shizuku privileges.
+## Remaining work
+
+- Spotify Web API search with OAuth PKCE and exact-version matching.
+- Store confirmed Amazon-to-Spotify URI matches and trigger the remote command from the background listener.
+- Samsung audio-routing guidance and real-device validation on One UI.
