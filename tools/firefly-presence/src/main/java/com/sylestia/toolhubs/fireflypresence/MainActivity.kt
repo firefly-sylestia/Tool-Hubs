@@ -47,9 +47,12 @@ class MainActivity : ComponentActivity() {
         setContent { ToolHubsTheme { FireflyPresenceApp() } }
     }
 
-    override fun onStop() {
-        SpotifyRemoteBridge.disconnect()
-        super.onStop()
+    // Spotify's built-in authorization opens the Spotify app temporarily. Do not
+    // disconnect from onStop(): Android calls it during that hand-off, which can
+    // cancel the very authorization flow we are trying to complete.
+    override fun onDestroy() {
+        if (isFinishing) SpotifyRemoteBridge.disconnect()
+        super.onDestroy()
     }
 }
 
@@ -189,7 +192,10 @@ private fun FireflyPresenceApp() {
                     )
                     if (BuildConfig.SPOTIFY_CLIENT_ID.isNotBlank()) {
                         Button(
-                            onClick = { SpotifyRemoteBridge.authorize(context) { spotifyStatus = it } },
+                            onClick = {
+                                spotifyStatus = "Opening Spotify authorization…"
+                                SpotifyRemoteBridge.authorize(context) { spotifyStatus = it }
+                            },
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1ED760), contentColor = Color(0xFF06210F))
                         ) { Text("Connect installed Spotify") }
