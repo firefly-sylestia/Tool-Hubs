@@ -10,6 +10,7 @@ Electron app on a separate toolchain and does not build through Gradle.
 | Module | App | Status |
 | --- | --- | --- |
 | `:tools:chime` | Chime — alarms, reminders and a chiming clock | **Active development** |
+| `:tools:firefly-presence` | Firefly Presence — Amazon Music to Spotify listening bridge | **New** |
 | `:tools:network-switcher` | 5G Reconnect — network observability and automatic 5G recovery | **Active development** |
 | `:tools:data-warden` | Data Warden — mobile data protection | Frozen |
 
@@ -31,6 +32,14 @@ Desktop (not a Gradle module, so it is not part of the Android build):
 > Music Visualizer apps have been removed from the repository, and Data Warden is left untouched —
 > the shared theme tokens, header and metric primitives keep their existing values so it goes on
 > rendering exactly as it did. See [`AGENTS.md`](AGENTS.md) for the working rules.
+
+## Firefly Presence
+
+Firefly Presence detects Amazon Music's active Android media session and hands the detected
+track to Spotify search. Its first milestone includes user-granted media-session access and
+live title/artist/album display. Spotify OAuth, catalogue matching and verified playback
+synchronization are planned next. See [the app README](tools/firefly-presence/README.md) for
+the current implementation and Spotify Free limitations.
 
 ## Network Switcher (5G Reconnect)
 
