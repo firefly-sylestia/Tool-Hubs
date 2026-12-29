@@ -46,6 +46,7 @@ private val Accent = Color(0xFF68E2C4)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        SpotifyRemoteBridge.initialize(applicationContext)
         setContent { ToolHubsTheme { FireflyPresenceApp() } }
     }
 
