@@ -149,7 +149,7 @@ private fun FireflyPresenceApp() {
                         ) {
                             Icon(Icons.Rounded.MusicNote, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
-                            Text("Find this track on Spotify")
+                            Text("Find this track in Spotify")
                             Spacer(Modifier.weight(1f))
                             Icon(Icons.Rounded.OpenInNew, contentDescription = null)
                         }
@@ -314,12 +314,12 @@ private fun FireflyPresenceApp() {
                         Button(onClick = {
                             shizukuStatus = "Checking Shizuku and Spotify session…"
                             ShizukuSpotifyAssist.resume(context) { result -> shizukuStatus = result }
-                        }, enabled = spotifyPlayback.sessionPresent && !spotifyPlayback.isPlaying, modifier = Modifier.fillMaxWidth(),
+                        }, enabled = !spotifyPlayback.isPlaying, modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color(0xFF06251F), disabledContainerColor = Color(0xFF27313C), disabledContentColor = Muted)
                         ) { Text("Resume Spotify in background") }
-                        Text(if (!spotifyPlayback.sessionPresent) "A Spotify media session must already exist. If Spotify has been force-stopped, open it once first."
+                        Text(if (!spotifyPlayback.sessionPresent) "Firefly will open Spotify first, then request resume. Android may still route the media key to another active player."
                             else if (spotifyPlayback.isPlaying) "Spotify is already playing."
-                            else "Uses Shizuku (ADB) to send Play only after a Spotify session is detected. Android may still route media keys to its current active session.",
+                            else "Uses Shizuku to launch Spotify, wait for its media session, then send Play. Android may route media keys to the most recently active session.",
                             color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
                     }
                 }
@@ -351,8 +351,17 @@ private fun hasNotificationListenerAccess(context: Context): Boolean {
 }
 
 private fun openSpotifySearch(context: Context, query: String) {
-    val url = if (query.isBlank()) "https://open.spotify.com/" else "https://open.spotify.com/search/${Uri.encode(query)}"
-    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    if (query.isBlank()) {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://open.spotify.com/")))
+        return
+    }
+    val spotifyIntent = Intent(Intent.ACTION_VIEW, Uri.parse("spotify:search:${Uri.encode(query)}")).apply {
+        setPackage("com.spotify.music")
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    runCatching { context.startActivity(spotifyIntent) }.onFailure {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://open.spotify.com/search/${Uri.encode(query)}")))
+    }
 }
 
 private fun openDeveloperDashboard(context: Context) {
