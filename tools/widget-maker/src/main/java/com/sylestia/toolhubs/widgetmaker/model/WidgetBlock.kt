@@ -8,5 +8,5 @@ data class WidgetBlock(
 )
 
 object WidgetBlockTypes {
-    val all = listOf("text", "image", "button", "progress", "ring", "list", "spacer", "container")
+    val all = listOf("text", "image", "button", "progress", "ring", "list", "spacer", "container", "music-player")
 }
