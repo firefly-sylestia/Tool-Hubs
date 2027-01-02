@@ -6,7 +6,7 @@ silently picking one.
 
 ## 1. Scope
 
-- **The active modules are `:tools:chime`, `:tools:network-switcher` and the explicitly authorized new `:tools:widget-maker` app, plus the desktop app at `desktop/mc-launcher`.** Other modules remain out of scope unless the user says otherwise.
+- **The active modules are `:tools:chime`, `:tools:network-switcher`, the explicitly authorized new `:tools:widget-maker` app, the explicitly authorized `:tools:contacts` app, plus the desktop app at `desktop/mc-launcher`.** Other modules remain out of scope unless the user says otherwise.
 - **`desktop/mc-launcher` is not a Gradle module.** It is an Electron + Vue + TypeScript app on its own
   toolchain, so nothing in §2's Gradle list applies to it and it must never be added to
   `settings.gradle.kts`. Its checks are npm scripts (`npm run verify` in that directory: typecheck, the
@@ -39,7 +39,8 @@ silently picking one.
 Each tool carries its own version, in its own module build file
 ([`tools/network-switcher/build.gradle.kts`](tools/network-switcher/build.gradle.kts),
 [`tools/chime/build.gradle.kts`](tools/chime/build.gradle.kts),
-[`tools/widget-maker/build.gradle.kts`](tools/widget-maker/build.gradle.kts); for the desktop app,
+[`tools/widget-maker/build.gradle.kts`](tools/widget-maker/build.gradle.kts),
+[`tools/contacts/build.gradle.kts`](tools/contacts/build.gradle.kts); for the desktop app,
 [`desktop/mc-launcher/package.json`](desktop/mc-launcher/package.json) plays that role):
 
 ```kotlin

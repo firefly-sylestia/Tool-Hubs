@@ -2,6 +2,15 @@
 
 All notable changes to Tool-Hubs are recorded here, newest first.
 
+## [Contacts 0.1.0]
+
+### Added
+- New standalone Contacts app module with a One UI-style layout and Artefact-inspired liquid-glass palette, panels, rim hairlines and capsule buttons.
+- Reads, adds, edits, stars and deletes the phone's real contacts through ContactsContract, with search, A–Z sections and a Favourites tab.
+- Hold-to-copy on contact rows and phone/email lines, plus tap-to-call, Message, Email, WhatsApp, Share and Copy actions.
+- Graveyard tab: deleted contacts are kept locally with all fields, stay callable, shareable and restorable, and support permanent delete and empty-with-confirmation.
+- Confirmations and an Undo snackbar for delete management.
+
 ## [Widget Maker 0.1.0]
 
 ### Added

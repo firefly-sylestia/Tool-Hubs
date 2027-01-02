@@ -11,6 +11,15 @@
 - [ ] Persist Amazon Music to Spotify URI matches and trigger playback from the background listener.
 - [ ] Validate the complete flow on Samsung One UI with Free and Premium accounts.
 
+## Contacts 0.1.0 — One UI-style contacts with a Graveyard
+
+- [x] Register a standalone `:tools:contacts` module and add it to the Android CI matrix.
+- [x] Read, add, edit, star and delete the phone's real contacts through ContactsContract.
+- [x] Search, A–Z sections, Favourites tab, and hold-to-copy on contact rows and phone/email lines.
+- [x] Call, Message, Email, WhatsApp, Share and Copy actions, plus a glass action sheet.
+- [x] Graveyard tab that keeps deleted contacts with every field and action, restore, permanent delete and empty-with-confirmation.
+- [ ] Verify the full read/write/graveyard flow and runtime permissions on a physical Android device.
+
 ## Desktop launcher — MC Launcher 0.16.0, one copy of the game, and a launch that says why it died
 
 
