@@ -16,18 +16,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -60,6 +60,8 @@ fun PeopleScreen(
     onOpenSettings: () -> Unit,
     onOpenContact: (Contact) -> Unit,
     onAddContact: () -> Unit,
+    onToggleStar: (Contact) -> Unit,
+    onDelete: (Contact) -> Unit,
     onCopy: (String) -> Unit,
     onFeedback: (String) -> Unit,
 ) {
@@ -102,7 +104,7 @@ fun PeopleScreen(
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 10.dp)) {
-            ScreenHeader(
+            ScreenTitle(
                 title = if (favouritesOnly) "Favourites" else "Contacts",
                 subtitle = when {
                     !hasPermission -> "Allow access to see the people on this phone"
@@ -111,60 +113,40 @@ fun PeopleScreen(
                 },
                 trailing = {
                     if (hasPermission) {
-                        GlassCircle(onClick = onAddContact, tint = palette.sky, size = 46.dp) {
-                            Icon(Icons.Rounded.PersonAdd, contentDescription = "Add contact", modifier = Modifier.size(22.dp))
+                        CircleButton(onClick = onAddContact, fill = palette.accent, size = 44.dp) {
+                            Icon(Icons.Rounded.PersonAdd, contentDescription = "Add contact", tint = Color.White, modifier = Modifier.size(21.dp))
                         }
                     }
                 },
             )
             if (hasPermission) {
-                Spacer(Modifier.height(14.dp))
-                OutlinedTextField(
+                Spacer(Modifier.height(12.dp))
+                AppField(
                     value = query,
                     onValueChange = { query = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    shape = RoundedCornerShape(50),
-                    placeholder = {
-                        Text(if (favouritesOnly) "Search favourites" else "Search name or number", fontSize = 14.sp)
+                    placeholder = if (favouritesOnly) "Search favourites" else "Search name or number",
+                    leading = {
+                        Icon(Icons.Rounded.Search, contentDescription = null, tint = palette.inkSoft, modifier = Modifier.size(20.dp))
                     },
-                    leadingIcon = {
-                        Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(20.dp))
-                    },
-                    trailingIcon = {
+                    trailing = {
                         if (query.isNotEmpty()) {
                             IconButton(onClick = { query = "" }) {
-                                Icon(Icons.Rounded.Close, contentDescription = "Clear search", modifier = Modifier.size(20.dp))
+                                Icon(Icons.Rounded.Close, contentDescription = "Clear search", tint = palette.inkSoft, modifier = Modifier.size(19.dp))
                             }
                         }
                     },
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = palette.ink,
-                        unfocusedTextColor = palette.ink,
-                        focusedContainerColor = palette.glass,
-                        unfocusedContainerColor = palette.glass,
-                        cursorColor = palette.sky,
-                        focusedBorderColor = palette.sky,
-                        unfocusedBorderColor = palette.rim.copy(alpha = 0.65f),
-                        focusedPlaceholderColor = palette.inkFaint,
-                        unfocusedPlaceholderColor = palette.inkFaint,
-                        focusedLeadingIconColor = palette.inkSoft,
-                        unfocusedLeadingIconColor = palette.inkSoft,
-                        focusedTrailingIconColor = palette.inkSoft,
-                        unfocusedTrailingIconColor = palette.inkSoft,
-                    ),
                 )
             }
         }
 
         if (!hasPermission) {
-            Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
-                GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(22.dp)) {
+            Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
+                SoftCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(22.dp)) {
                     Box(
-                        Modifier.size(56.dp).clip(CircleShape).background(palette.sky.copy(alpha = 0.18f)),
+                        Modifier.size(56.dp).clip(CircleShape).background(palette.accent.copy(alpha = 0.14f)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.Rounded.People, contentDescription = null, tint = palette.sky, modifier = Modifier.size(26.dp))
+                        Icon(Icons.Rounded.People, contentDescription = null, tint = palette.accent, modifier = Modifier.size(26.dp))
                     }
                     Spacer(Modifier.height(14.dp))
                     Text("See your contacts", color = palette.ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
@@ -176,31 +158,30 @@ fun PeopleScreen(
                         lineHeight = 19.sp,
                     )
                     Spacer(Modifier.height(18.dp))
-                    GlassPill(onClick = onRequestPermission, tint = palette.sky, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Rounded.People, contentDescription = null, modifier = Modifier.size(19.dp))
-                        Text("Allow access", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    CapsuleButton(onClick = onRequestPermission, tint = palette.accent, modifier = Modifier.fillMaxWidth()) {
+                        Text("Allow access", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     }
                     Spacer(Modifier.height(10.dp))
-                    GlassPill(onClick = onOpenSettings, modifier = Modifier.fillMaxWidth()) {
+                    CapsuleButton(onClick = onOpenSettings, modifier = Modifier.fillMaxWidth()) {
                         Text("Open app settings", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
         } else if (loading && contacts.isEmpty()) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = palette.sky)
+                CircularProgressIndicator(color = palette.accent)
             }
         } else if (rows.isEmpty()) {
-            Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
-                GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(22.dp)) {
+            Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp)) {
+                SoftCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(22.dp)) {
                     Box(
-                        Modifier.size(54.dp).clip(CircleShape).background(palette.sky.copy(alpha = 0.16f)),
+                        Modifier.size(54.dp).clip(CircleShape).background(palette.accent.copy(alpha = 0.14f)),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             if (favouritesOnly) Icons.Rounded.Star else Icons.Rounded.People,
                             contentDescription = null,
-                            tint = palette.sky,
+                            tint = palette.accent,
                             modifier = Modifier.size(24.dp),
                         )
                     }
@@ -219,7 +200,7 @@ fun PeopleScreen(
                     Text(
                         when {
                             trimmedQuery.isNotEmpty() -> "Nothing matches \"$trimmedQuery\". Try another name or number."
-                            favouritesOnly -> "Open a contact and tap the star to keep it here."
+                            favouritesOnly -> "Open a contact and tap the star, or swipe right on it, to keep it here."
                             else -> "Tap the add button to create your first contact."
                         },
                         color = palette.inkSoft,
@@ -246,25 +227,41 @@ fun PeopleScreen(
                     when (row) {
                         is PeopleRow.Header -> Text(
                             row.letter,
-                            color = palette.sky,
+                            color = palette.accent,
                             fontSize = 13.sp,
-                            fontWeight = FontWeight.ExtraBold,
+                            fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(start = 10.dp, top = 10.dp, bottom = 2.dp),
                         )
 
-                        is PeopleRow.Person -> ContactRow(
-                            contact = row.contact,
-                            onClick = { onOpenContact(row.contact) },
-                            onLongClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                val number = row.contact.primaryNumber
-                                if (number != null) {
-                                    onCopy(number)
-                                } else {
-                                    onFeedback("${row.contact.name} has no phone number to copy")
-                                }
-                            },
-                        )
+                        is PeopleRow.Person -> SwipeActionRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            onSwipeLeft = SwipeAction(
+                                icon = Icons.Rounded.DeleteForever,
+                                label = "Delete",
+                                color = palette.destructive,
+                                onTrigger = { onDelete(row.contact) },
+                            ),
+                            onSwipeRight = SwipeAction(
+                                icon = if (row.contact.starred) Icons.Rounded.StarBorder else Icons.Rounded.Star,
+                                label = if (row.contact.starred) "Unfavourite" else "Favourite",
+                                color = palette.yellow,
+                                onTrigger = { onToggleStar(row.contact) },
+                            ),
+                        ) {
+                            ContactRow(
+                                contact = row.contact,
+                                onClick = { onOpenContact(row.contact) },
+                                onLongClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    val number = row.contact.primaryNumber
+                                    if (number != null) {
+                                        onCopy(number)
+                                    } else {
+                                        onFeedback("${row.contact.name} has no phone number to copy")
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -279,14 +276,14 @@ private fun ContactRow(
     onLongClick: () -> Unit,
 ) {
     val palette = LocalContactsPalette.current
-    GlassRow(
+    SoftRow(
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
         onLongClick = onLongClick,
         onClickLabel = "Open ${contact.name}",
         onLongClickLabel = "Copy phone number",
     ) {
-        ContactAvatar(contact.name, size = 46.dp)
+        Avatar(contact.name, size = 46.dp)
         Spacer(Modifier.width(13.dp))
         Column(Modifier.weight(1f)) {
             Text(
@@ -309,9 +306,14 @@ private fun ContactRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (contact.starred) {
-            Spacer(Modifier.width(8.dp))
-            Icon(Icons.Rounded.Star, contentDescription = "Favourite", tint = palette.lemon, modifier = Modifier.size(20.dp))
-        }
+        Spacer(Modifier.width(8.dp))
+        MorphIcon(
+            unselected = Icons.Rounded.StarBorder,
+            selected = Icons.Rounded.Star,
+            selectedState = contact.starred,
+            contentDescription = if (contact.starred) "Favourite" else null,
+            tint = if (contact.starred) palette.yellow else palette.inkFaint,
+            size = 20.dp,
+        )
     }
 }

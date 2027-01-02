@@ -14,6 +14,7 @@ Electron app on a separate toolchain and does not build through Gradle.
 | `:tools:network-switcher` | 5G Reconnect — network observability and automatic 5G recovery | **Active development** |
 | `:tools:widget-maker` | Widget Maker — visual home-screen widget studio | **New** |
 | `:tools:contacts` | Contacts — phone contacts with a Graveyard for deleted people | **New** |
+| `:tools:fancy` | Fancy — clipboard history for text, links and photos | **New** |
 | `:tools:data-warden` | Data Warden — mobile data protection | Frozen |
 
 Shared code:
@@ -30,7 +31,7 @@ Desktop (not a Gradle module, so it is not part of the Android build):
 | --- | --- | --- |
 | `desktop/mc-launcher` | MC Launcher — a desktop launcher for an existing Minecraft installation | Newly imported |
 
-> **Current focus: `:tools:chime`, `:tools:network-switcher`, the newly authorized `:tools:widget-maker` and `:tools:contacts`.** The calculator, Music Analyzer and
+> **Current focus: `:tools:chime`, `:tools:network-switcher`, the newly authorized `:tools:widget-maker`, `:tools:contacts` and `:tools:fancy`.** The calculator, Music Analyzer and
 > Music Visualizer apps have been removed from the repository, and Data Warden is left untouched —
 > the shared theme tokens, header and metric primitives keep their existing values so it goes on
 > rendering exactly as it did. See [`AGENTS.md`](AGENTS.md) for the working rules.
@@ -43,16 +44,29 @@ live title/artist/album display. Spotify OAuth, catalogue matching and verified 
 synchronization are planned next. See [the app README](tools/firefly-presence/README.md) for
 the current implementation and Spotify Free limitations.
 
+## Fancy
+
+Fancy is a clipboard history app in the same clean iOS style: solid surfaces with soft elevation,
+filled fields, capsule buttons and no gradients or borders. It saves copied text, links and photos
+on the phone, detects links automatically, stores copied photos privately, and gives every clip
+Copy, Share, Add to note and Pin actions. History has search and All/Links/Photos filters and a
+**Pinned** tab; swipe left to delete, swipe right to pin, with haptic feedback, or tap a clip for
+the full detail sheet. Capture happens on open/resume, through the clipboard listener while Fancy
+is in front, from a Quick Settings tile, or through the share target. An animated intro and Settings
+with an auto-capture switch, capture status checker and storage cleanup round it out. See
+[`tools/fancy/README.md`](tools/fancy/README.md).
+
 ## Contacts
 
-Contacts is a simple contacts app for the phone's real contacts, styled after Samsung One UI with
-Artefact's liquid glass: frosted panels, bright rims, capsule buttons and springy press feedback.
-It lists contacts with A–Z headers and search, opens a contact with tap-to-call and hold-to-copy
-phone or email lines, adds and edits people (multiple numbers and emails, company, favourite), and
-offers Call, Message, Email, WhatsApp, Share and Copy actions. Deleting a contact moves it to the
-**Graveyard** tab instead of erasing it: the person stays there with every action, can be restored
-to the contacts list, or be deleted forever, and the whole Graveyard can be emptied with a
-confirmation. See [`tools/contacts/README.md`](tools/contacts/README.md).
+Contacts is a simple contacts app for the phone's real contacts in a clean iOS style: elevated
+solid cards and rows, filled fields, capsule buttons and a blue accent, with no gradients or
+borders. It lists contacts with A–Z headers and search, opens a contact with tap-to-call and
+hold-to-copy phone or email lines, adds and edits people (multiple numbers and emails, company,
+favourite), and offers Call, WhatsApp, Message, Email, Share and Copy actions. Swipe left to move
+a contact to the **Graveyard**, swipe right to favourite. Deleted contacts stay in the Graveyard
+with every field and action, can be restored, deleted forever, or emptied with confirmation.
+Settings has a live permission checker, JSON export/import backup for contacts and the Graveyard,
+replay intro and the version. See [`tools/contacts/README.md`](tools/contacts/README.md).
 
 ## Widget Maker
 
@@ -134,6 +148,7 @@ gradle :tools:chime:assembleRelease
 gradle :tools:network-switcher:assembleRelease
 gradle :tools:widget-maker:assembleRelease
 gradle :tools:contacts:assembleRelease
+gradle :tools:fancy:assembleRelease
 
 # Debug APK during development
 gradle :tools:network-switcher:assembleDebug

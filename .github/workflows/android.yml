@@ -99,6 +99,9 @@ jobs:
           - name: contacts
             task: :tools:contacts:assembleRelease
             apk: tools/contacts/build/outputs/apk/release/*.apk
+          - name: fancy
+            task: :tools:fancy:assembleRelease
+            apk: tools/fancy/build/outputs/apk/release/*.apk
 
     steps:
       - name: Check out Tool Hubs

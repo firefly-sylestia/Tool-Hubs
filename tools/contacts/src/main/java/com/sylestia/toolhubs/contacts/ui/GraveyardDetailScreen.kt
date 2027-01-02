@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sylestia.toolhubs.contacts.data.GraveyardEntry
 import com.sylestia.toolhubs.contacts.util.ContactActions
+import kotlinx.coroutines.delay
 
 @Composable
 fun GraveyardDetailScreen(
@@ -60,27 +62,39 @@ fun GraveyardDetailScreen(
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     var confirmDelete by remember { mutableStateOf(false) }
+    var copiedValue by remember { mutableStateOf<String?>(null) }
     val primaryNumber = entry.phones.firstOrNull()?.number
+    val copy: (String) -> Unit = { value ->
+        onCopy(value)
+        copiedValue = value
+    }
+
+    LaunchedEffect(copiedValue) {
+        if (copiedValue != null) {
+            delay(1400)
+            copiedValue = null
+        }
+    }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            GlassCircle(onClick = onBack, size = 44.dp) {
-                Icon(Icons.Rounded.ArrowBack, contentDescription = "Back", modifier = Modifier.size(21.dp))
+            CircleButton(onClick = onBack, size = 42.dp) {
+                Icon(Icons.Rounded.ArrowBack, contentDescription = "Back", modifier = Modifier.size(20.dp))
             }
             Spacer(Modifier.weight(1f))
             Row(
                 Modifier
                     .clip(RoundedCornerShape(50))
-                    .background(palette.grape.copy(alpha = 0.20f))
+                    .background(palette.purple.copy(alpha = 0.14f))
                     .padding(horizontal = 12.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Rounded.DeleteForever, contentDescription = null, tint = palette.grape, modifier = Modifier.size(14.dp))
+                Icon(Icons.Rounded.DeleteForever, contentDescription = null, tint = palette.purple, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(5.dp))
-                Text("IN THE GRAVEYARD", color = palette.grape, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                Text("IN THE GRAVEYARD", color = palette.purple, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
             }
         }
 
@@ -90,15 +104,15 @@ fun GraveyardDetailScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item {
-                GlassCard(Modifier.fillMaxWidth(), accent = palette.grape, contentPadding = PaddingValues(22.dp)) {
+                SoftCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(22.dp)) {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        ContactAvatar(entry.name, size = 88.dp, graveyard = true)
+                        Avatar(entry.name, size = 88.dp, graveyard = true)
                         Spacer(Modifier.height(12.dp))
                         Text(
                             entry.name,
                             color = palette.ink,
                             fontSize = 25.sp,
-                            fontWeight = FontWeight.ExtraBold,
+                            fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -125,63 +139,65 @@ fun GraveyardDetailScreen(
             }
 
             item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    QuickAction(
-                        icon = Icons.Rounded.Phone,
-                        label = "Call",
-                        tint = palette.sky,
-                        enabled = primaryNumber != null,
-                        onClick = {
-                            primaryNumber?.let { number ->
-                                if (!ContactActions.dial(context, number)) onFeedback("No phone app found")
-                            }
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                    QuickAction(
-                        icon = Icons.Rounded.Chat,
-                        label = "WhatsApp",
-                        tint = palette.lime,
-                        enabled = primaryNumber != null,
-                        onClick = {
-                            primaryNumber?.let { number ->
-                                if (!ContactActions.whatsapp(context, number)) onFeedback("WhatsApp is not available")
-                            }
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                    QuickAction(
-                        icon = Icons.Rounded.Share,
-                        label = "Share",
-                        tint = palette.grape,
-                        onClick = {
-                            if (!ContactActions.share(context, entry.name, entry.phones, entry.emails)) {
-                                onFeedback("No app can share this contact")
-                            }
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                    QuickAction(
-                        icon = Icons.Rounded.ContentCopy,
-                        label = "Copy",
-                        tint = palette.sky,
-                        enabled = primaryNumber != null,
-                        onClick = {
-                            primaryNumber?.let { onCopy(it) } ?: onFeedback("${entry.name} has no phone number to copy")
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
+                SoftCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 10.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        QuickAction(
+                            icon = Icons.Rounded.Phone,
+                            label = "Call",
+                            tint = palette.accent,
+                            enabled = primaryNumber != null,
+                            onClick = {
+                                primaryNumber?.let { number ->
+                                    if (!ContactActions.dial(context, number)) onFeedback("No phone app found")
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                        QuickAction(
+                            icon = Icons.Rounded.Chat,
+                            label = "WhatsApp",
+                            tint = palette.green,
+                            enabled = primaryNumber != null,
+                            onClick = {
+                                primaryNumber?.let { number ->
+                                    if (!ContactActions.whatsapp(context, number)) onFeedback("WhatsApp is not available")
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                        QuickAction(
+                            icon = Icons.Rounded.Share,
+                            label = "Share",
+                            tint = palette.indigo,
+                            onClick = {
+                                if (!ContactActions.share(context, entry.name, entry.phones, entry.emails)) {
+                                    onFeedback("No app can share this contact")
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                        QuickAction(
+                            icon = Icons.Rounded.ContentCopy,
+                            label = "Copy",
+                            tint = palette.accent,
+                            enabled = primaryNumber != null,
+                            onClick = {
+                                primaryNumber?.let { copy(it) } ?: onFeedback("${entry.name} has no phone number to copy")
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
 
             if (entry.phones.isNotEmpty()) {
                 item { SectionLabel("Phone") }
                 item {
-                    GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
+                    SoftCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)) {
                         entry.phones.forEachIndexed { index, phone ->
                             InfoRow(
                                 icon = Icons.Rounded.Phone,
-                                tint = palette.sky,
+                                tint = palette.accent,
                                 label = phone.label,
                                 value = phone.number,
                                 onClick = {
@@ -189,13 +205,18 @@ fun GraveyardDetailScreen(
                                 },
                                 onLongClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    onCopy(phone.number)
+                                    copy(phone.number)
                                 },
                                 onClickLabel = "Call ${entry.name}",
                                 onLongClickLabel = "Copy phone number",
-                                trailingIcon = Icons.Rounded.ContentCopy,
+                                trailing = {
+                                    CopyIconButton(
+                                        copied = copiedValue == phone.number,
+                                        onClick = { copy(phone.number) },
+                                    )
+                                },
                             )
-                            if (index != entry.phones.lastIndex) RowDivider()
+                            if (index != entry.phones.lastIndex) RowDivider(start = 58.dp)
                         }
                     }
                 }
@@ -204,11 +225,11 @@ fun GraveyardDetailScreen(
             if (entry.emails.isNotEmpty()) {
                 item { SectionLabel("Email") }
                 item {
-                    GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
+                    SoftCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)) {
                         entry.emails.forEachIndexed { index, email ->
                             InfoRow(
                                 icon = Icons.Rounded.Email,
-                                tint = palette.grape,
+                                tint = palette.purple,
                                 label = email.label,
                                 value = email.address,
                                 onClick = {
@@ -216,32 +237,37 @@ fun GraveyardDetailScreen(
                                 },
                                 onLongClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    onCopy(email.address)
+                                    copy(email.address)
                                 },
                                 onClickLabel = "Email ${entry.name}",
                                 onLongClickLabel = "Copy email address",
-                                trailingIcon = Icons.Rounded.ContentCopy,
+                                trailing = {
+                                    CopyIconButton(
+                                        copied = copiedValue == email.address,
+                                        onClick = { copy(email.address) },
+                                    )
+                                },
                             )
-                            if (index != entry.emails.lastIndex) RowDivider()
+                            if (index != entry.emails.lastIndex) RowDivider(start = 58.dp)
                         }
                     }
                 }
             }
 
             item {
-                GlassPill(onClick = onRestore, tint = palette.mint, modifier = Modifier.fillMaxWidth()) {
+                CapsuleButton(onClick = onRestore, tint = palette.success, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Rounded.RestoreFromTrash, contentDescription = null, modifier = Modifier.size(19.dp))
-                    Text("Restore to Contacts", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text("Restore to Contacts", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
             item {
-                GlassPill(
+                CapsuleButton(
                     onClick = { confirmDelete = true },
-                    tint = palette.tomato,
+                    tint = palette.destructive,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Icon(Icons.Rounded.DeleteForever, contentDescription = null, modifier = Modifier.size(19.dp))
-                    Text("Delete forever", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text("Delete forever", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

@@ -6,7 +6,7 @@ silently picking one.
 
 ## 1. Scope
 
-- **The active modules are `:tools:chime`, `:tools:network-switcher`, the explicitly authorized new `:tools:widget-maker` app, the explicitly authorized `:tools:contacts` app, plus the desktop app at `desktop/mc-launcher`.** Other modules remain out of scope unless the user says otherwise.
+- **The active modules are `:tools:chime`, `:tools:network-switcher`, the explicitly authorized new `:tools:widget-maker` app, the explicitly authorized `:tools:contacts` app, the explicitly authorized `:tools:fancy` clipboard history app, plus the desktop app at `desktop/mc-launcher`.** Other modules remain out of scope unless the user says otherwise.
 - **`desktop/mc-launcher` is not a Gradle module.** It is an Electron + Vue + TypeScript app on its own
   toolchain, so nothing in §2's Gradle list applies to it and it must never be added to
   `settings.gradle.kts`. Its checks are npm scripts (`npm run verify` in that directory: typecheck, the
@@ -40,7 +40,8 @@ Each tool carries its own version, in its own module build file
 ([`tools/network-switcher/build.gradle.kts`](tools/network-switcher/build.gradle.kts),
 [`tools/chime/build.gradle.kts`](tools/chime/build.gradle.kts),
 [`tools/widget-maker/build.gradle.kts`](tools/widget-maker/build.gradle.kts),
-[`tools/contacts/build.gradle.kts`](tools/contacts/build.gradle.kts); for the desktop app,
+[`tools/contacts/build.gradle.kts`](tools/contacts/build.gradle.kts),
+[`tools/fancy/build.gradle.kts`](tools/fancy/build.gradle.kts); for the desktop app,
 [`desktop/mc-launcher/package.json`](desktop/mc-launcher/package.json) plays that role):
 
 ```kotlin
@@ -85,7 +86,7 @@ Rules:
   `minSdk 26`. Follow [`gradle/libs.versions.toml`](gradle/libs.versions.toml) for dependencies —
   add a version there rather than hardcoding one in a module.
 - Keep each tool's source under `tools/<tool>/src/main/java/com/sylestia/toolhubs/<tool>/`
-  (`networkswitcher`, `chime`, `widgetmaker`).
+  (`networkswitcher`, `chime`, `widgetmaker`, `contacts`, `fancy`).
 - Match the surrounding code: existing naming, coroutine/dispatcher usage, file layout, and the
   shared design system in `:core:designsystem` / `:core:ui` instead of new one-off styles.
 - Prefer editing existing files over adding new ones. Add a new file only when it has a clear,

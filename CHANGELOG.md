@@ -2,6 +2,25 @@
 
 All notable changes to Tool-Hubs are recorded here, newest first.
 
+## [Fancy 0.1.0]
+
+### Added
+- New standalone clipboard history app module `:tools:fancy` with an indigo-accented clean iOS-style look, solid fills, soft elevation shadows and no gradients or borders.
+- Saves copied text, links and photos locally; links are detected automatically and photos are stored as JPEGs in private app storage.
+- History and Pinned tabs, search, All/Links/Photos filters, clip cards with five-line text clamp, link chips, photo thumbnails and a full detail sheet.
+- Copy, Share, Add to note and Pin actions on every clip, plus swipe-left to delete and swipe-right to pin with haptic arming and spring-back.
+- Invisible Quick Settings tile capture activity and a share target for text and photos, alongside capture on open/resume and a clipboard listener while Fancy is in the foreground.
+- Four-page intro, Settings with auto-capture switch, capture status checker, delete unpinned/all with confirmation, replay intro and version display.
+- Release APK CI matrix entry for Fancy.
+
+## [Contacts 0.2.0]
+
+### Changed
+- Restyled Contacts from the glass look to a clean iOS-style system: solid grouped background, elevated solid cards and rows, filled fields and capsule buttons, no gradients, no rims and no coloured borders.
+- Rewrote every screen with soft press-scale feedback, morphing tab and favourite icons, swipe-left Graveyard and swipe-right favourite gestures with haptic arming and indicators.
+- Added an animated three-page intro and a Settings screen with a live permission checker, export/import JSON backup for contacts and the Graveyard, replay intro and version display.
+- Added a permission gate on the Contacts tab and a solid avatar/initial system for both contacts and Graveyard entries.
+
 ## [Contacts 0.1.1]
 
 ### Fixed

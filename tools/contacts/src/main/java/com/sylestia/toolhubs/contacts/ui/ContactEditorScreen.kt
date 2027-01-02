@@ -1,6 +1,8 @@
 package com.sylestia.toolhubs.contacts.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -28,12 +31,13 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -71,18 +75,18 @@ fun ContactEditorScreen(
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            GlassCircle(onClick = onBack, size = 44.dp) {
-                Icon(Icons.Rounded.ArrowBack, contentDescription = "Back", modifier = Modifier.size(21.dp))
+            CircleButton(onClick = onBack, size = 42.dp) {
+                Icon(Icons.Rounded.ArrowBack, contentDescription = "Back", modifier = Modifier.size(20.dp))
             }
             Spacer(Modifier.width(14.dp))
             Text(
-                if (editing) "Edit contact" else "New contact",
+                if (editing) "Edit Contact" else "New Contact",
                 color = palette.ink,
                 fontSize = 22.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -98,39 +102,30 @@ fun ContactEditorScreen(
                 .padding(top = 8.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            GlassCard(Modifier.fillMaxWidth(), accent = palette.sky, contentPadding = PaddingValues(20.dp)) {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    ContactAvatar(name.ifBlank { "New Contact" }, size = 84.dp)
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        name.ifBlank { "New contact" },
-                        color = palette.ink,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Avatar(name.ifBlank { "New Contact" }, size = 84.dp)
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    name.ifBlank { "New contact" },
+                    color = palette.ink,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
 
-            GlassField(value = name, onValueChange = { name = it }, label = "Name")
-            GlassField(value = company, onValueChange = { company = it }, label = "Company (optional)")
+            AppField(value = name, onValueChange = { name = it }, label = "Name")
+            AppField(value = company, onValueChange = { company = it }, label = "Company (optional)")
 
-            Text(
-                "PHONE",
-                color = palette.inkSoft,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.4.sp,
-                modifier = Modifier.padding(start = 6.dp, top = 4.dp),
-            )
+            SectionLabel("Phone")
             phones.forEachIndexed { index, phone ->
                 val trailing: (@Composable () -> Unit)? = if (phones.size > 1) {
                     { RemoveCellButton(onClick = { phones.removeAt(index) }) }
                 } else {
                     null
                 }
-                GlassField(
+                AppField(
                     value = phone.number,
                     onValueChange = { phones[index] = phone.copy(number = it) },
                     label = if (phones.size > 1) "Phone ${index + 1}" else "Phone",
@@ -138,7 +133,7 @@ fun ContactEditorScreen(
                     trailing = trailing,
                 )
             }
-            GlassPill(
+            CapsuleButton(
                 onClick = { phones.add(ContactPhone(number = "")) },
                 height = 42.dp,
                 contentPadding = PaddingValues(horizontal = 16.dp),
@@ -148,21 +143,14 @@ fun ContactEditorScreen(
                 Text("Add phone", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
 
-            Text(
-                "EMAIL",
-                color = palette.inkSoft,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.4.sp,
-                modifier = Modifier.padding(start = 6.dp, top = 4.dp),
-            )
+            SectionLabel("Email")
             emails.forEachIndexed { index, email ->
                 val trailing: (@Composable () -> Unit)? = if (emails.size > 1) {
                     { RemoveCellButton(onClick = { emails.removeAt(index) }) }
                 } else {
                     null
                 }
-                GlassField(
+                AppField(
                     value = email.address,
                     onValueChange = { emails[index] = email.copy(address = it) },
                     label = if (emails.size > 1) "Email ${index + 1}" else "Email",
@@ -170,7 +158,7 @@ fun ContactEditorScreen(
                     trailing = trailing,
                 )
             }
-            GlassPill(
+            CapsuleButton(
                 onClick = { emails.add(ContactEmail(address = "")) },
                 height = 42.dp,
                 contentPadding = PaddingValues(horizontal = 16.dp),
@@ -180,9 +168,15 @@ fun ContactEditorScreen(
                 Text("Add email", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
 
-            GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
+            Spacer(Modifier.height(2.dp))
+            SoftCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Star, contentDescription = null, tint = palette.lemon, modifier = Modifier.size(22.dp))
+                    Box(
+                        Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(palette.yellow.copy(alpha = 0.16f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Rounded.Star, contentDescription = null, tint = palette.yellow, modifier = Modifier.size(18.dp))
+                    }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text("Favourite", color = palette.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
@@ -193,17 +187,16 @@ fun ContactEditorScreen(
                         onCheckedChange = { starred = it },
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = Color.White,
-                            checkedTrackColor = palette.sky,
-                            uncheckedThumbColor = palette.inkSoft,
-                            uncheckedTrackColor = palette.glass,
-                            uncheckedBorderColor = palette.rim,
+                            checkedTrackColor = palette.success,
+                            uncheckedThumbColor = Color.White,
+                            uncheckedTrackColor = palette.fill,
+                            uncheckedBorderColor = Color.Transparent,
                         ),
                     )
                 }
             }
 
-            Spacer(Modifier.height(2.dp))
-            GlassPill(
+            CapsuleButton(
                 onClick = {
                     onSave(
                         ContactDraft(
@@ -215,12 +208,12 @@ fun ContactEditorScreen(
                         )
                     )
                 },
-                tint = palette.sky,
+                tint = palette.accent,
                 enabled = name.isNotBlank(),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(19.dp))
-                Text(if (editing) "Save changes" else "Save contact", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(if (editing) "Save Changes" else "Save Contact", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -230,6 +223,6 @@ fun ContactEditorScreen(
 private fun RemoveCellButton(onClick: () -> Unit) {
     val palette = LocalContactsPalette.current
     IconButton(onClick = onClick) {
-        Icon(Icons.Rounded.Close, contentDescription = "Remove", tint = palette.tomato, modifier = Modifier.size(18.dp))
+        Icon(Icons.Rounded.Close, contentDescription = "Remove", tint = palette.destructive, modifier = Modifier.size(18.dp))
     }
 }

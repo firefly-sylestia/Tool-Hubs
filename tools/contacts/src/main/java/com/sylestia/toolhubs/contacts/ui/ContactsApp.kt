@@ -1,6 +1,7 @@
 package com.sylestia.toolhubs.contacts.ui
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -14,7 +15,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.People
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -34,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import com.sylestia.toolhubs.contacts.data.Contact
+import com.sylestia.toolhubs.contacts.data.ContactBackup
 import com.sylestia.toolhubs.contacts.data.ContactDraft
 import com.sylestia.toolhubs.contacts.data.ContactsRepository
 import com.sylestia.toolhubs.contacts.data.GraveyardEntry
@@ -42,6 +47,7 @@ import com.sylestia.toolhubs.contacts.util.ContactActions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 
 private sealed interface AppScreen {
     data object Home : AppScreen
@@ -51,11 +57,12 @@ private sealed interface AppScreen {
 }
 
 @Composable
-fun ContactsApp() {
+fun ContactsApp(resumeTick: Int) {
     val context = LocalContext.current
     val appContext = context.applicationContext
     val palette = rememberContactsPalette()
     val store = remember { GraveyardStore(appContext) }
+    val prefs = remember { appContext.getSharedPreferences("contacts_prefs", Context.MODE_PRIVATE) }
     val scope = rememberCoroutineScope()
     val snackbarHost = remember { SnackbarHostState() }
 
@@ -66,7 +73,9 @@ fun ContactsApp() {
     var screen by remember { mutableStateOf<AppScreen>(AppScreen.Home) }
     var refreshKey by remember { mutableIntStateOf(0) }
     var hasRead by remember { mutableStateOf(ContactsRepository.hasReadPermission(appContext)) }
+    var hasWrite by remember { mutableStateOf(ContactsRepository.hasWritePermission(appContext)) }
     var pendingWrite by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var introSeen by remember { mutableStateOf(prefs.getBoolean("intro_seen", false)) }
 
     fun showMessage(message: String) {
         scope.launch {
@@ -84,6 +93,7 @@ fun ContactsApp() {
         ActivityResultContracts.RequestMultiplePermissions()
     ) { _ ->
         hasRead = ContactsRepository.hasReadPermission(appContext)
+        hasWrite = ContactsRepository.hasWritePermission(appContext)
         refreshKey++
         if (ContactsRepository.hasWritePermission(appContext)) {
             val action = pendingWrite
@@ -208,9 +218,84 @@ fun ContactsApp() {
         showMessage("The Graveyard is empty")
     }
 
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val ok = runCatching {
+                    withContext(Dispatchers.IO) {
+                        val json = ContactBackup.encode(
+                            ContactBackup(
+                                exportedAt = System.currentTimeMillis(),
+                                contacts = contacts.toList(),
+                                graveyard = graveyard.toList(),
+                            )
+                        )
+                        appContext.contentResolver.openOutputStream(uri)?.use { output ->
+                            output.write(json.toByteArray())
+                        } ?: error("No output stream")
+                    }
+                }.isSuccess
+                showMessage(if (ok) "Backup saved" else "Could not save the backup")
+            }
+        }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                loading = true
+                val result = runCatching {
+                    withContext(Dispatchers.IO) {
+                        val json = appContext.contentResolver.openInputStream(uri)?.bufferedReader()?.use { reader ->
+                            reader.readText()
+                        } ?: error("No input stream")
+                        val backup = ContactBackup.decode(json)
+                        var importedContacts = 0
+                        backup.contacts.forEach { contact ->
+                            val id = ContactsRepository.insertContact(
+                                appContext,
+                                ContactDraft(
+                                    name = contact.name,
+                                    phones = contact.phones,
+                                    emails = contact.emails,
+                                    company = contact.company,
+                                    starred = contact.starred,
+                                ),
+                            )
+                            if (id != 0L) importedContacts++
+                        }
+                        val merged = store.load().associateBy { it.entryId }.toMutableMap()
+                        var addedGraveyard = 0
+                        backup.graveyard.forEach { entry ->
+                            if (!merged.containsKey(entry.entryId)) {
+                                merged[entry.entryId] = entry
+                                addedGraveyard++
+                            }
+                        }
+                        store.save(merged.values.toList())
+                        importedContacts to addedGraveyard
+                    }
+                }.getOrNull()
+                loading = false
+                reloadGraveyard()
+                refreshKey++
+                if (result != null) {
+                    showMessage("Imported ${result.first} contacts and ${result.second} Graveyard entries")
+                } else {
+                    showMessage("Could not read that backup")
+                }
+            }
+        }
+    }
+
     LaunchedEffect(refreshKey, hasRead) {
         reloadGraveyard()
         val read = ContactsRepository.hasReadPermission(appContext)
+        hasWrite = ContactsRepository.hasWritePermission(appContext)
         if (hasRead != read) hasRead = read
         if (!read) {
             contacts.clear()
@@ -230,6 +315,12 @@ fun ContactsApp() {
         loading = false
     }
 
+    LaunchedEffect(resumeTick) {
+        hasRead = ContactsRepository.hasReadPermission(appContext)
+        hasWrite = ContactsRepository.hasWritePermission(appContext)
+        if (resumeTick > 0) refreshKey++
+    }
+
     BackHandler(enabled = screen != AppScreen.Home) {
         screen = when (val current = screen) {
             is AppScreen.Edit -> if (current.contactId != null) AppScreen.Detail(current.contactId) else AppScreen.Home
@@ -238,19 +329,29 @@ fun ContactsApp() {
     }
 
     CompositionLocalProvider(LocalContactsPalette provides palette) {
-        Box(Modifier.fillMaxSize()) {
-            GlassWall(Modifier.fillMaxSize())
+        AppBackground(Modifier.fillMaxSize()) {
+            if (!introSeen) {
+                ContactsIntroScreen(
+                    onFinish = {
+                        prefs.edit().putBoolean("intro_seen", true).apply()
+                        introSeen = true
+                        requestPermissions()
+                    },
+                )
+                return@AppBackground
+            }
             Scaffold(
                 containerColor = Color.Transparent,
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 snackbarHost = { SnackbarHost(snackbarHost) },
                 bottomBar = {
                     if (screen == AppScreen.Home) {
-                        GlassBottomNav(
+                        TabBar(
                             items = listOf(
-                                GlassNavItem(Icons.Rounded.People, "Contacts"),
-                                GlassNavItem(Icons.Rounded.Star, "Favourites"),
-                                GlassNavItem(Icons.Rounded.DeleteForever, "Graveyard"),
+                                TabItem(Icons.Rounded.Person, Icons.Rounded.People, "Contacts"),
+                                TabItem(Icons.Rounded.StarBorder, Icons.Rounded.Star, "Favourites"),
+                                TabItem(Icons.Rounded.DeleteForever, Icons.Rounded.DeleteForever, "Graveyard"),
+                                TabItem(Icons.Rounded.Settings, Icons.Rounded.Settings, "Settings"),
                             ),
                             selectedIndex = tab,
                             onSelect = { tab = it },
@@ -279,16 +380,51 @@ fun ContactsApp() {
                                 },
                                 onOpenContact = { screen = AppScreen.Detail(it.id) },
                                 onAddContact = { ensureWrite { screen = AppScreen.Edit(null) } },
+                                onToggleStar = { toggleStar(it) },
+                                onDelete = { deleteContact(it) },
                                 onCopy = { copyText(it) },
                                 onFeedback = { showMessage(it) },
                             )
 
-                            else -> GraveyardScreen(
+                            2 -> GraveyardScreen(
                                 entries = graveyard,
                                 onOpen = { screen = AppScreen.GraveDetail(it.entryId) },
+                                onRestore = { restoreEntry(it) },
+                                onDeleteForever = { deleteForever(it) },
                                 onCopy = { copyText(it) },
                                 onFeedback = { showMessage(it) },
                                 onEmptyGraveyard = { emptyGraveyard() },
+                            )
+
+                            else -> ContactsSettingsScreen(
+                                hasRead = hasRead,
+                                hasWrite = hasWrite,
+                                contactCount = contacts.size,
+                                graveyardCount = graveyard.size,
+                                onRequestPermissions = { requestPermissions() },
+                                onOpenSettings = {
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(
+                                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                                Uri.parse("package:${context.packageName}"),
+                                            )
+                                        )
+                                    }
+                                },
+                                onExportBackup = {
+                                    val name = "contacts-backup-${LocalDate.now()}.json"
+                                    runCatching { exportLauncher.launch(name) }
+                                },
+                                onImportBackup = {
+                                    ensureWrite {
+                                        runCatching { importLauncher.launch(arrayOf("application/json")) }
+                                    }
+                                },
+                                onShowIntro = {
+                                    prefs.edit().putBoolean("intro_seen", false).apply()
+                                    introSeen = false
+                                },
                             )
                         }
 

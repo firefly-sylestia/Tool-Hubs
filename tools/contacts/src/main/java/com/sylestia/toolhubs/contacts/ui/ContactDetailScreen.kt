@@ -33,6 +33,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sylestia.toolhubs.contacts.data.Contact
 import com.sylestia.toolhubs.contacts.util.ContactActions
+import kotlinx.coroutines.delay
 
 @Composable
 fun ContactDetailScreen(
@@ -66,32 +68,42 @@ fun ContactDetailScreen(
     val haptic = LocalHapticFeedback.current
     var showActions by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var copiedValue by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(copiedValue) {
+        if (copiedValue != null) {
+            delay(1400)
+            copiedValue = null
+        }
+    }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            GlassCircle(onClick = onBack, size = 44.dp) {
-                Icon(Icons.Rounded.ArrowBack, contentDescription = "Back", modifier = Modifier.size(21.dp))
+            CircleButton(onClick = onBack, size = 42.dp) {
+                Icon(Icons.Rounded.ArrowBack, contentDescription = "Back", modifier = Modifier.size(20.dp))
             }
             Spacer(Modifier.weight(1f))
             if (contact != null) {
-                GlassCircle(onClick = onToggleStar, size = 44.dp) {
-                    Icon(
-                        if (contact.starred) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                CircleButton(onClick = onToggleStar, size = 42.dp) {
+                    MorphIcon(
+                        unselected = Icons.Rounded.StarBorder,
+                        selected = Icons.Rounded.Star,
+                        selectedState = contact.starred,
                         contentDescription = if (contact.starred) "Remove from favourites" else "Add to favourites",
-                        tint = if (contact.starred) palette.lemon else palette.inkSoft,
-                        modifier = Modifier.size(21.dp),
+                        tint = if (contact.starred) palette.yellow else palette.ink,
+                        size = 20.dp,
                     )
                 }
                 Spacer(Modifier.width(9.dp))
-                GlassCircle(onClick = onEdit, size = 44.dp) {
-                    Icon(Icons.Rounded.Edit, contentDescription = "Edit contact", modifier = Modifier.size(20.dp))
+                CircleButton(onClick = onEdit, size = 42.dp) {
+                    Icon(Icons.Rounded.Edit, contentDescription = "Edit contact", modifier = Modifier.size(19.dp))
                 }
                 Spacer(Modifier.width(9.dp))
-                GlassCircle(onClick = { showActions = true }, size = 44.dp) {
-                    Icon(Icons.Rounded.MoreVert, contentDescription = "More actions", modifier = Modifier.size(21.dp))
+                CircleButton(onClick = { showActions = true }, size = 42.dp) {
+                    Icon(Icons.Rounded.MoreVert, contentDescription = "More actions", modifier = Modifier.size(20.dp))
                 }
             }
         }
@@ -102,9 +114,9 @@ fun ContactDetailScreen(
                 contentAlignment = Alignment.TopCenter,
             ) {
                 if (loading) {
-                    CircularProgressIndicator(color = palette.sky, modifier = Modifier.padding(top = 60.dp))
+                    CircularProgressIndicator(color = palette.accent, modifier = Modifier.padding(top = 60.dp))
                 } else {
-                    GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(22.dp)) {
+                    SoftCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(22.dp)) {
                         Text("Contact not found", color = palette.ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(6.dp))
                         Text(
@@ -114,8 +126,8 @@ fun ContactDetailScreen(
                             lineHeight = 19.sp,
                         )
                         Spacer(Modifier.height(16.dp))
-                        GlassPill(onClick = onBack, tint = palette.sky, modifier = Modifier.fillMaxWidth()) {
-                            Text("Back to contacts", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        CapsuleButton(onClick = onBack, tint = palette.accent, modifier = Modifier.fillMaxWidth()) {
+                            Text("Back to contacts", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -123,21 +135,25 @@ fun ContactDetailScreen(
         } else {
             val primaryNumber = contact.primaryNumber
             val primaryEmail = contact.primaryEmail
+            val copy: (String) -> Unit = { value ->
+                onCopy(value)
+                copiedValue = value
+            }
             LazyColumn(
                 Modifier.weight(1f).fillMaxWidth().navigationBarsPadding(),
                 contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 item {
-                    GlassCard(Modifier.fillMaxWidth(), accent = palette.sky, contentPadding = PaddingValues(22.dp)) {
+                    SoftCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(22.dp)) {
                         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            ContactAvatar(contact.name, size = 88.dp)
+                            Avatar(contact.name, size = 88.dp)
                             Spacer(Modifier.height(12.dp))
                             Text(
                                 contact.name,
                                 color = palette.ink,
                                 fontSize = 25.sp,
-                                fontWeight = FontWeight.ExtraBold,
+                                fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
@@ -155,78 +171,74 @@ fun ContactDetailScreen(
                             }
                             if (contact.starred) {
                                 Spacer(Modifier.height(10.dp))
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Icon(Icons.Rounded.Star, contentDescription = null, tint = palette.lemon, modifier = Modifier.size(15.dp))
-                                    Text("Favourite", color = palette.lemon, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                }
+                                StatusPill("Favourite", palette.yellow)
                             }
                         }
                     }
                 }
 
                 item {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        QuickAction(
-                            icon = Icons.Rounded.Phone,
-                            label = "Call",
-                            tint = palette.sky,
-                            enabled = primaryNumber != null,
-                            onClick = {
-                                primaryNumber?.let { number ->
-                                    if (!ContactActions.dial(context, number)) onFeedback("No phone app found")
-                                }
-                            },
-                            modifier = Modifier.weight(1f),
-                        )
-                        QuickAction(
-                            icon = Icons.Rounded.Chat,
-                            label = "WhatsApp",
-                            tint = palette.lime,
-                            enabled = primaryNumber != null,
-                            onClick = {
-                                primaryNumber?.let { number ->
-                                    if (!ContactActions.whatsapp(context, number)) onFeedback("WhatsApp is not available")
-                                }
-                            },
-                            modifier = Modifier.weight(1f),
-                        )
-                        QuickAction(
-                            icon = Icons.Rounded.Message,
-                            label = "Message",
-                            tint = palette.tangerine,
-                            enabled = primaryNumber != null,
-                            onClick = {
-                                primaryNumber?.let { number ->
-                                    if (!ContactActions.message(context, number)) onFeedback("No messaging app found")
-                                }
-                            },
-                            modifier = Modifier.weight(1f),
-                        )
-                        QuickAction(
-                            icon = Icons.Rounded.Share,
-                            label = "Share",
-                            tint = palette.grape,
-                            onClick = {
-                                if (!ContactActions.share(context, contact.name, contact.phones, contact.emails)) {
-                                    onFeedback("No app can share this contact")
-                                }
-                            },
-                            modifier = Modifier.weight(1f),
-                        )
+                    SoftCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 10.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            QuickAction(
+                                icon = Icons.Rounded.Phone,
+                                label = "Call",
+                                tint = palette.accent,
+                                enabled = primaryNumber != null,
+                                onClick = {
+                                    primaryNumber?.let { number ->
+                                        if (!ContactActions.dial(context, number)) onFeedback("No phone app found")
+                                    }
+                                },
+                                modifier = Modifier.weight(1f),
+                            )
+                            QuickAction(
+                                icon = Icons.Rounded.Chat,
+                                label = "WhatsApp",
+                                tint = palette.green,
+                                enabled = primaryNumber != null,
+                                onClick = {
+                                    primaryNumber?.let { number ->
+                                        if (!ContactActions.whatsapp(context, number)) onFeedback("WhatsApp is not available")
+                                    }
+                                },
+                                modifier = Modifier.weight(1f),
+                            )
+                            QuickAction(
+                                icon = Icons.Rounded.Message,
+                                label = "Message",
+                                tint = palette.orange,
+                                enabled = primaryNumber != null,
+                                onClick = {
+                                    primaryNumber?.let { number ->
+                                        if (!ContactActions.message(context, number)) onFeedback("No messaging app found")
+                                    }
+                                },
+                                modifier = Modifier.weight(1f),
+                            )
+                            QuickAction(
+                                icon = Icons.Rounded.Share,
+                                label = "Share",
+                                tint = palette.indigo,
+                                onClick = {
+                                    if (!ContactActions.share(context, contact.name, contact.phones, contact.emails)) {
+                                        onFeedback("No app can share this contact")
+                                    }
+                                },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                     }
                 }
 
                 if (contact.phones.isNotEmpty()) {
                     item { SectionLabel("Phone") }
                     item {
-                        GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
+                        SoftCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)) {
                             contact.phones.forEachIndexed { index, phone ->
                                 InfoRow(
                                     icon = Icons.Rounded.Phone,
-                                    tint = palette.sky,
+                                    tint = palette.accent,
                                     label = phone.label,
                                     value = phone.number,
                                     onClick = {
@@ -234,13 +246,18 @@ fun ContactDetailScreen(
                                     },
                                     onLongClick = {
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        onCopy(phone.number)
+                                        copy(phone.number)
                                     },
                                     onClickLabel = "Call ${contact.name}",
                                     onLongClickLabel = "Copy phone number",
-                                    trailingIcon = Icons.Rounded.ContentCopy,
+                                    trailing = {
+                                        CopyIconButton(
+                                            copied = copiedValue == phone.number,
+                                            onClick = { copy(phone.number) },
+                                        )
+                                    },
                                 )
-                                if (index != contact.phones.lastIndex) RowDivider()
+                                if (index != contact.phones.lastIndex) RowDivider(start = 58.dp)
                             }
                         }
                     }
@@ -249,11 +266,11 @@ fun ContactDetailScreen(
                 if (contact.emails.isNotEmpty()) {
                     item { SectionLabel("Email") }
                     item {
-                        GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
+                        SoftCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)) {
                             contact.emails.forEachIndexed { index, email ->
                                 InfoRow(
                                     icon = Icons.Rounded.Email,
-                                    tint = palette.grape,
+                                    tint = palette.purple,
                                     label = email.label,
                                     value = email.address,
                                     onClick = {
@@ -261,13 +278,18 @@ fun ContactDetailScreen(
                                     },
                                     onLongClick = {
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        onCopy(email.address)
+                                        copy(email.address)
                                     },
                                     onClickLabel = "Email ${contact.name}",
                                     onLongClickLabel = "Copy email address",
-                                    trailingIcon = Icons.Rounded.ContentCopy,
+                                    trailing = {
+                                        CopyIconButton(
+                                            copied = copiedValue == email.address,
+                                            onClick = { copy(email.address) },
+                                        )
+                                    },
                                 )
-                                if (index != contact.emails.lastIndex) RowDivider()
+                                if (index != contact.emails.lastIndex) RowDivider(start = 58.dp)
                             }
                         }
                     }
@@ -276,33 +298,38 @@ fun ContactDetailScreen(
                 if (contact.company.isNotBlank()) {
                     item { SectionLabel("Work") }
                     item {
-                        GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
+                        SoftCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)) {
                             InfoRow(
                                 icon = Icons.Rounded.Work,
-                                tint = palette.tangerine,
+                                tint = palette.orange,
                                 label = "Company",
                                 value = contact.company,
-                                onClick = { onCopy(contact.company) },
+                                onClick = { copy(contact.company) },
                                 onLongClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    onCopy(contact.company)
+                                    copy(contact.company)
                                 },
                                 onClickLabel = "Copy company",
                                 onLongClickLabel = "Copy company",
-                                trailingIcon = Icons.Rounded.ContentCopy,
+                                trailing = {
+                                    CopyIconButton(
+                                        copied = copiedValue == contact.company,
+                                        onClick = { copy(contact.company) },
+                                    )
+                                },
                             )
                         }
                     }
                 }
 
                 item {
-                    GlassPill(
+                    CapsuleButton(
                         onClick = { confirmDelete = true },
-                        tint = palette.tomato,
+                        tint = palette.destructive,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Icon(Icons.Rounded.DeleteForever, contentDescription = null, modifier = Modifier.size(19.dp))
-                        Text("Move to Graveyard", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text("Move to Graveyard", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -311,57 +338,57 @@ fun ContactDetailScreen(
                 val actions = buildList {
                     if (primaryNumber != null) {
                         add(
-                            SheetAction(Icons.Rounded.Phone, "Call $primaryNumber", palette.sky) {
+                            SheetAction(Icons.Rounded.Phone, "Call $primaryNumber", palette.accent) {
                                 if (!ContactActions.dial(context, primaryNumber)) onFeedback("No phone app found")
                             }
                         )
                         add(
-                            SheetAction(Icons.Rounded.Chat, "WhatsApp $primaryNumber", palette.lime) {
+                            SheetAction(Icons.Rounded.Chat, "WhatsApp $primaryNumber", palette.green) {
                                 if (!ContactActions.whatsapp(context, primaryNumber)) onFeedback("WhatsApp is not available")
                             }
                         )
                         add(
-                            SheetAction(Icons.Rounded.Message, "Message $primaryNumber", palette.tangerine) {
+                            SheetAction(Icons.Rounded.Message, "Message $primaryNumber", palette.orange) {
                                 if (!ContactActions.message(context, primaryNumber)) onFeedback("No messaging app found")
                             }
                         )
                         add(
-                            SheetAction(Icons.Rounded.ContentCopy, "Copy number", palette.sky) {
-                                onCopy(primaryNumber)
+                            SheetAction(Icons.Rounded.ContentCopy, "Copy number", palette.accent) {
+                                copy(primaryNumber)
                             }
                         )
                     }
                     if (primaryEmail != null) {
                         add(
-                            SheetAction(Icons.Rounded.Email, "Email $primaryEmail", palette.grape) {
+                            SheetAction(Icons.Rounded.Email, "Email $primaryEmail", palette.purple) {
                                 if (!ContactActions.email(context, primaryEmail)) onFeedback("No email app found")
                             }
                         )
                         add(
-                            SheetAction(Icons.Rounded.ContentCopy, "Copy email", palette.sky) {
-                                onCopy(primaryEmail)
+                            SheetAction(Icons.Rounded.ContentCopy, "Copy email", palette.accent) {
+                                copy(primaryEmail)
                             }
                         )
                     }
                     add(
-                        SheetAction(Icons.Rounded.Share, "Share contact", palette.sky) {
+                        SheetAction(Icons.Rounded.Share, "Share contact", palette.indigo) {
                             if (!ContactActions.share(context, contact.name, contact.phones, contact.emails)) {
                                 onFeedback("No app can share this contact")
                             }
                         }
                     )
                     add(
-                        SheetAction(Icons.Rounded.Edit, "Edit contact", palette.sky) {
+                        SheetAction(Icons.Rounded.Edit, "Edit contact", palette.accent) {
                             onEdit()
                         }
                     )
                     add(
-                        SheetAction(Icons.Rounded.DeleteForever, "Move to Graveyard", palette.tomato) {
+                        SheetAction(Icons.Rounded.DeleteForever, "Move to Graveyard", palette.destructive) {
                             confirmDelete = true
                         }
                     )
                 }
-                GlassActionSheet(title = contact.name, actions = actions, onDismiss = { showActions = false })
+                ActionSheet(title = contact.name, actions = actions, onDismiss = { showActions = false })
             }
 
             if (confirmDelete) {

@@ -10,8 +10,8 @@ android {
         applicationId = "com.sylestia.toolhubs.contacts"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.2.0"
     }
     buildFeatures { compose = true; buildConfig = true }
     val releaseKeystorePath = System.getenv("RELEASE_KEYSTORE_PATH")

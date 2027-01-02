@@ -11,6 +11,23 @@
 - [ ] Persist Amazon Music to Spotify URI matches and trigger playback from the background listener.
 - [ ] Validate the complete flow on Samsung One UI with Free and Premium accounts.
 
+## Fancy 0.1.0 — clean clipboard history
+
+- [x] Register a standalone `:tools:fancy` module and add it to the Android CI matrix.
+- [x] Capture text, links and photos from the clipboard on open/resume and while Fancy is in front, plus a share target and an invisible Quick Settings tile capture activity.
+- [x] History and Pinned tabs, search, All/Links/Photos filters, five-line text clamping, link chips, photo thumbnails and a full detail sheet.
+- [x] Copy, Share, Add to note and Pin on every clip; swipe left to delete and swipe right to pin/unpin with haptic indicators.
+- [x] Clean iOS-style intro, Settings with auto-capture switch, capture status checker, storage cleanup and version display.
+- [ ] Verify clipboard capture, Quick Settings tile, share target and photo copy/share on a physical Android 13+ device.
+
+## Contacts 0.2.0 — clean iOS-style restyle, backup, intro and settings
+
+- [x] Replace the glass palette and hard rims with solid surfaces, soft elevation, filled fields, capsule buttons and solid colour accents.
+- [x] Add swipe actions (left to Graveyard, right to favourite) with haptic arming, indicators and spring-back, plus press-scale feedback and icon morphs.
+- [x] Add JSON export/import backup for contacts and the Graveyard through the system file picker.
+- [x] Add a permission gate, live permission checker in Settings, three-page intro with replay, and version display.
+- [ ] Verify the restyled screens, gestures, backup and permission checker on a physical Android device.
+
 ## Contacts 0.1.0 — One UI-style contacts with a Graveyard
 
 - [x] Register a standalone `:tools:contacts` module and add it to the Android CI matrix.

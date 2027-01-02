@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Midnight indigo shell to match the dark liquid-glass wall. -->
+    <!-- Night clean shell to match the dark grouped background. -->
     <style name="ToolHubsTheme" parent="android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#0A0B1E</item>
+        <item name="android:windowBackground">#000000</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>

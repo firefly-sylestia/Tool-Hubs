@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.RestoreFromTrash
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,6 +51,8 @@ internal fun formatGraveDate(millis: Long): String =
 fun GraveyardScreen(
     entries: List<GraveyardEntry>,
     onOpen: (GraveyardEntry) -> Unit,
+    onRestore: (String) -> Unit,
+    onDeleteForever: (String) -> Unit,
     onCopy: (String) -> Unit,
     onFeedback: (String) -> Unit,
     onEmptyGraveyard: () -> Unit,
@@ -57,10 +60,11 @@ fun GraveyardScreen(
     val palette = LocalContactsPalette.current
     val haptic = LocalHapticFeedback.current
     var confirmEmpty by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<GraveyardEntry?>(null) }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp)) {
-            ScreenHeader(
+        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 10.dp)) {
+            ScreenTitle(
                 title = "Graveyard",
                 subtitle = when (entries.size) {
                     0 -> "Deleted contacts rest here"
@@ -72,21 +76,21 @@ fun GraveyardScreen(
 
         if (entries.isEmpty()) {
             Box(
-                Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp),
+                Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp),
                 contentAlignment = Alignment.TopCenter,
             ) {
-                GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(22.dp)) {
+                SoftCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(22.dp)) {
                     Box(
-                        Modifier.size(58.dp).clip(CircleShape).background(palette.grape.copy(alpha = 0.20f)),
+                        Modifier.size(58.dp).clip(CircleShape).background(palette.purple.copy(alpha = 0.14f)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.Rounded.DeleteForever, contentDescription = null, tint = palette.grape, modifier = Modifier.size(27.dp))
+                        Icon(Icons.Rounded.DeleteForever, contentDescription = null, tint = palette.purple, modifier = Modifier.size(27.dp))
                     }
                     Spacer(Modifier.height(14.dp))
                     Text("The Graveyard is empty", color = palette.ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "Contacts you remove from the main list are kept here with their numbers and emails. You can still call, WhatsApp or share them, restore them, or delete them for good.",
+                        "Contacts you remove from the main list are kept here with their numbers and emails. Swipe right to restore one, swipe left to delete it for good.",
                         color = palette.inkSoft,
                         fontSize = 13.sp,
                         lineHeight = 19.sp,
@@ -96,62 +100,78 @@ fun GraveyardScreen(
         } else {
             LazyColumn(
                 Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 2.dp, bottom = 24.dp),
+                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(items = entries, key = { it.entryId }) { entry ->
                     val number = entry.phones.firstOrNull()?.number
-                    GlassRow(
+                    SwipeActionRow(
                         modifier = Modifier.fillMaxWidth(),
-                        onClick = { onOpen(entry) },
-                        onLongClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            if (number != null) {
-                                onCopy(number)
-                            } else {
-                                onFeedback("${entry.name} has no phone number to copy")
-                            }
-                        },
-                        onClickLabel = "Open ${entry.name}",
-                        onLongClickLabel = "Copy phone number",
+                        onSwipeLeft = SwipeAction(
+                            icon = Icons.Rounded.DeleteForever,
+                            label = "Delete",
+                            color = palette.destructive,
+                            onTrigger = { pendingDelete = entry },
+                        ),
+                        onSwipeRight = SwipeAction(
+                            icon = Icons.Rounded.RestoreFromTrash,
+                            label = "Restore",
+                            color = palette.success,
+                            onTrigger = { onRestore(entry.entryId) },
+                        ),
                     ) {
-                        ContactAvatar(entry.name, size = 46.dp, graveyard = true)
-                        Spacer(Modifier.width(13.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                entry.name,
-                                color = palette.ink,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                number ?: entry.emails.firstOrNull()?.address ?: "No phone number",
-                                color = palette.inkSoft,
-                                fontSize = 13.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                "Moved here ${formatGraveDate(entry.deletedAt)}",
-                                color = palette.inkFaint,
-                                fontSize = 11.sp,
-                                maxLines = 1,
-                            )
+                        SoftRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { onOpen(entry) },
+                            onLongClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                if (number != null) {
+                                    onCopy(number)
+                                } else {
+                                    onFeedback("${entry.name} has no phone number to copy")
+                                }
+                            },
+                            onClickLabel = "Open ${entry.name}",
+                            onLongClickLabel = "Copy phone number",
+                        ) {
+                            Avatar(entry.name, size = 46.dp, graveyard = true)
+                            Spacer(Modifier.width(13.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    entry.name,
+                                    color = palette.ink,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    number ?: entry.emails.firstOrNull()?.address ?: "No phone number",
+                                    color = palette.inkSoft,
+                                    fontSize = 13.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    "Moved here ${formatGraveDate(entry.deletedAt)}",
+                                    color = palette.inkFaint,
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                )
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = palette.inkFaint, modifier = Modifier.size(20.dp))
                         }
-                        Spacer(Modifier.width(8.dp))
-                        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = palette.inkFaint, modifier = Modifier.size(20.dp))
                     }
                 }
                 item {
-                    GlassPill(
+                    CapsuleButton(
                         onClick = { confirmEmpty = true },
-                        tint = palette.tomato,
+                        tint = palette.destructive,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Icon(Icons.Rounded.DeleteForever, contentDescription = null, modifier = Modifier.size(19.dp))
-                        Text("Empty the Graveyard", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text("Empty the Graveyard", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -166,6 +186,16 @@ fun GraveyardScreen(
             destructive = true,
             onConfirm = onEmptyGraveyard,
             onDismiss = { confirmEmpty = false },
+        )
+    }
+    pendingDelete?.let { entry ->
+        ConfirmDialog(
+            title = "Delete ${entry.name} forever?",
+            message = "This cannot be undone. The contact will be removed from the Graveyard and will not come back to your contacts.",
+            confirmLabel = "Delete forever",
+            destructive = true,
+            onConfirm = { onDeleteForever(entry.entryId) },
+            onDismiss = { pendingDelete = null },
         )
     }
 }

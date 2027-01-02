@@ -1,11 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!--
-        Daylight liquid-glass shell. The Compose canvas paints the full aurora wall, so the window
-        colour only shows for the frame before the first composition.
-    -->
+    <!-- Daylight clean shell. The Compose canvas paints the grouped background. -->
     <style name="ToolHubsTheme" parent="android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#9AB4DC</item>
+        <item name="android:windowBackground">#F2F2F7</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
