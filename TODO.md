@@ -13,3 +13,16 @@
 
 ## Desktop launcher — MC Launcher 0.16.0, one copy of the game, and a launch that says why it died
 
+
+## Widget Maker 0.1.0 — editor and widget foundation
+
+- [x] Register a separate Android app module without changing existing tools.
+- [x] Add the first block model, Compose editor, preview and local JSON persistence.
+- [x] Render the saved block document through a Jetpack Glance home-screen widget.
+- [x] Add app documentation and release APK CI coverage.
+- [ ] Persist independent documents and settings per widget ID.
+- [ ] Add responsive 2×2, 4×2 and 4×4 layouts, reconfiguration and template pinning.
+- [ ] Add media-session discovery and multi-player controls for Spotify, Amazon Music, Samsung Music and local players.
+- [ ] Add device, calendar, weather, Health Connect and web-feed blocks.
+- [ ] Add action chains, priority conditions and optional Shizuku controls.
+- [ ] Verify widget updates, media controls and reboot recovery on a physical Android device.
