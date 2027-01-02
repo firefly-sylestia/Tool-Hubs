@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -146,7 +147,10 @@ private fun WidgetMakerScreen(context: ComponentActivity) {
                         MainScope().launch { WidgetMakerWidget().updateAll(context) }
                         status = "Saved · existing Widget Maker widgets refreshed."
                     }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9BE5CC), contentColor = Color(0xFF09251D))) { Text("Save changes") }
-                    Button(onClick = { pinWidget(context) }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF263B38), contentColor = Color(0xFFB9F3DD))) { Text("Add to Home") }
+                    Button(onClick = {
+                        WidgetStore.save(context, blocks.toList())
+                        status = if (pinWidget(context)) "Android opened the home-screen pin request. Confirm placement in your launcher." else "Your launcher does not support the native pin-widget request."
+                    }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF263B38), contentColor = Color(0xFFB9F3DD))) { Text("Add to Home") }
                 }
                 Text(status, color = Color(0xFF82929D), fontSize = 11.sp)
             }
@@ -157,7 +161,7 @@ private fun WidgetMakerScreen(context: ComponentActivity) {
 @Composable
 private fun PreviewBlock(block: WidgetBlock) {
     when (block.type) {
-        "spacer" -> Spacer(Modifier.padding(vertical = 4.dp))
+        "spacer" -> Spacer(Modifier.height(8.dp))
         "container", "list" -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (block.text.isNotBlank()) Text(block.text, color = Color(0xFF9BE5CC), fontSize = 13.sp)
             block.children.forEach { PreviewBlock(it) }
@@ -166,10 +170,10 @@ private fun PreviewBlock(block: WidgetBlock) {
     }
 }
 
-private fun pinWidget(context: Context) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+private fun pinWidget(context: Context): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
     val manager = AppWidgetManager.getInstance(context)
-    if (!manager.isRequestPinAppWidgetSupported) return
+    if (!manager.isRequestPinAppWidgetSupported) return false
     val provider = ComponentName(context, com.sylestia.toolhubs.widgetmaker.widget.WidgetMakerWidgetReceiver::class.java)
-    manager.requestPinAppWidget(provider, null, null)
+    return manager.requestPinAppWidget(provider, null, null)
 }
