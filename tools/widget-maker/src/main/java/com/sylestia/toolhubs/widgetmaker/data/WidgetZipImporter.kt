@@ -29,7 +29,7 @@ object WidgetZipImporter {
                     val entry = zip.nextEntry ?: break
                     count++
                     require(count <= MAX_ENTRIES) { "ZIP contains too many files." }
-                    val safeName = entry.name.replace('\\\\', '/')
+                    val safeName = entry.name.replace("\\", "/")
                     require(!safeName.startsWith("/") && safeName.split('/').none { it == ".." }) {
                         "The ZIP contains an unsafe file path."
                     }
@@ -77,7 +77,8 @@ object WidgetZipImporter {
         return output.toByteArray()
     }
 
-    private fun parseBlocks(arrayElement: JsonElement): List<WidgetBlock> {
+    private fun parseBlocks(arrayElement: JsonElement, depth: Int = 0): List<WidgetBlock> {
+        require(depth <= 12) { "Widget nesting is limited to 12 levels." }
         require(arrayElement.isJsonArray) { "Widget blocks must be a JSON array." }
         val array: JsonArray = arrayElement.asJsonArray
         require(array.size() <= 250) { "A widget can contain at most 250 blocks." }
@@ -93,7 +94,7 @@ object WidgetZipImporter {
                 id = obj.string("id", java.util.UUID.randomUUID().toString()).take(100),
                 type = type,
                 text = obj.string("text", obj.string("content", obj.string("label", ""))).take(4000),
-                children = if (childElement != null && childElement.isJsonArray) parseBlocks(childElement) else emptyList()
+                children = if (childElement != null && childElement.isJsonArray) parseBlocks(childElement, depth + 1) else emptyList()
             )
         }
     }
