@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.glance.appwidget.updateAll
 import com.sylestia.toolhubs.widgetmaker.data.WidgetStore
 import com.sylestia.toolhubs.widgetmaker.model.WidgetBlock
 import com.sylestia.toolhubs.widgetmaker.widget.WidgetMakerWidget
