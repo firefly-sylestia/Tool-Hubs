@@ -1,50 +1,19 @@
 # Widget Maker
 
-Widget Maker is a standalone Android app for building home-screen widgets from reusable blocks.
+## Cascade .casw support
 
-## Foundation — 0.2.0
+- Open a `.casw` file (a ZIP bundle) or a supported JSON widget ZIP.
+- Reads the Cascade `manifest.json`, `widget.html`, `widget.css`, `widget.js`, and `inputs.json` bundle structure.
+- Recognises the Mono Glass Music Player layout and creates a native Android 4×2-style music widget.
+- Cascade HTML/CSS are translated into a native monochrome Glance layout; imported JavaScript is never executed.
+- Uses Android's active MediaSession for track title, artist, player package, play/pause, previous and next.
+- Enable **Widget Maker music controls** in Android Notification access settings to allow media-session discovery.
+- Home-screen placement uses Android's native pin-widget confirmation.
 
-- Native Jetpack Compose block editor with a live in-app preview.
-- Import widget bundles from ZIP files through Android's document picker.
-- Reads a cascade hierarchy from `cascade.json`, `widget.json` or `structure.json`.
-- Supports nested `container` and `list` blocks and preserves their child hierarchy.
-- Validates archive entry paths and bounds JSON size and block count; ZIP entries are never extracted to shared storage.
-- Save-and-refresh for existing Widget Maker home-screen widgets.
-- Native Android **Add to Home** flow through `requestPinAppWidget` (Android 8.0+).
+## Compatibility limits
 
-## ZIP format
+The Cascade queue is a manual mirror of track names. Android's public MediaSession API does not provide a reliable universal play-track-by-title operation, so queue row selection is not yet supported. Album-art rendering and live progress binding are also not yet implemented in this adapter.
 
-A bundle is a standard ZIP containing one JSON structure file at its root or inside one folder. The importer looks for `cascade.json`, `widget.json` or `structure.json`.
+## Security
 
-Minimal example:
-
-```json
-{
-  "version": 1,
-  "name": "My widget",
-  "blocks": [
-    { "type": "text", "text": "Good morning" },
-    {
-      "type": "container",
-      "children": [
-        { "type": "text", "text": "Nested title" },
-        { "type": "button", "label": "Open app" }
-      ]
-    },
-    { "type": "spacer" }
-  ]
-}
-```
-
-Supported block types: `text`, `image`, `button`, `progress`, `ring`, `list`, `spacer`, and `container`. Text can be supplied as `text`, `content` or `label`; nested blocks use `children` (or `blocks`). The current runtime renders text, button-style labels, progress labels, spacers, lists and containers. Image blocks are preserved in the imported structure but image asset rendering is not implemented yet.
-
-## Platform boundaries
-
-- Android only shows the native pin confirmation UI; the launcher decides final placement and may require the user to drag the widget onto the home screen.
-- The import flow does not execute scripts or commands embedded in an archive.
-- ZIP import is local-only and does not upload the selected file.
-
-## Development
-
-Module: `:tools:widget-maker` · package: `com.sylestia.toolhubs.widgetmaker` · minimum Android API 26.
-CI is the build authority for this repository.
+ZIP entries are read in memory, never extracted to shared storage. Entry count, per-entry size, total uncompressed size, archive paths, manifest format, and bundle version are validated. Imported JavaScript is inert data.
