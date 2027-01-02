@@ -15,9 +15,9 @@ import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
-import androidx.glance.layout.defaultWeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.height
+import androidx.glance.layout.width
 import androidx.glance.layout.padding
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
@@ -62,7 +62,7 @@ private fun MusicPlayerContent(context: Context, config: String) {
 
     Column(GlanceModifier.fillMaxSize().background(ColorProvider(Color(0xFF101010))).padding(9.dp)) {
         Row(modifier = GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = GlanceModifier.defaultWeight().background(DeckSurface).padding(12.dp)) {
+            Column(modifier = GlanceModifier.width(180.dp).background(DeckSurface).padding(12.dp)) {
                 Text(name.uppercase(), style = TextStyle(color = Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold))
                 Spacer(GlanceModifier.height(5.dp))
                 Text(title, style = TextStyle(color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold), maxLines = 1)
@@ -71,7 +71,7 @@ private fun MusicPlayerContent(context: Context, config: String) {
                 Spacer(GlanceModifier.height(5.dp))
                 Text(if (playing) "PLAYING · $app" else "READY · $app", style = TextStyle(color = Muted, fontSize = 8.sp))
             }
-            Spacer(GlanceModifier.padding(4.dp))
+            Spacer(GlanceModifier.width(8.dp))
             Column(modifier = GlanceModifier.background(DeckSurface).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Ⅱ◀", modifier = GlanceModifier.clickable(actionRunCallback<PreviousTrackAction>()), style = TextStyle(color = Ink, fontSize = 13.sp))
                 Spacer(GlanceModifier.height(10.dp))
