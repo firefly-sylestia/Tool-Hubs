@@ -19,6 +19,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.sylestia.toolhubs.widgetmaker.data.WidgetStore
+import com.sylestia.toolhubs.widgetmaker.model.WidgetBlock
 
 class WidgetMakerWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -30,28 +31,40 @@ class WidgetMakerWidget : GlanceAppWidget() {
                     .padding(16.dp)
             ) {
                 blocks.forEachIndexed { index, block ->
-                    when (block.type) {
-                        "spacer" -> Spacer(GlanceModifier.height(10.dp))
-                        "progress", "ring" -> Text(
-                            text = block.text.ifBlank { "Progress block · coming soon" },
-                            style = TextStyle(color = ColorProvider(Color(0xFF9BE5CC)), fontSize = 13.sp)
-                        )
-                        "button" -> Text(
-                            text = "●  " + block.text,
-                            style = TextStyle(color = ColorProvider(Color(0xFF9BE5CC)), fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                        )
-                        else -> Text(
-                            text = block.text,
-                            style = TextStyle(
-                                color = ColorProvider(if (index == 0) Color(0xFF9BE5CC) else Color(0xFFE7EEF2)),
-                                fontSize = if (index == 0) 13.sp else 16.sp,
-                                fontWeight = if (index == 0) FontWeight.Bold else FontWeight.Normal
-                            )
-                        )
-                    }
+                    RenderWidgetBlock(block, index)
                     if (index != blocks.lastIndex) Spacer(GlanceModifier.height(8.dp))
                 }
             }
         }
+    }
+}
+
+@androidx.compose.runtime.Composable
+private fun RenderWidgetBlock(block: WidgetBlock, index: Int) {
+    when (block.type) {
+        "spacer" -> Spacer(GlanceModifier.height(10.dp))
+        "container" -> Column {
+            block.children.forEachIndexed { childIndex, child -> RenderWidgetBlock(child, childIndex) }
+        }
+        "progress", "ring" -> Text(
+            text = block.text.ifBlank { "Progress" },
+            style = TextStyle(color = ColorProvider(Color(0xFF9BE5CC)), fontSize = 13.sp)
+        )
+        "button" -> Text(
+            text = "●  " + block.text,
+            style = TextStyle(color = ColorProvider(Color(0xFF9BE5CC)), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        )
+        "list" -> Column {
+            if (block.text.isNotBlank()) Text(block.text, style = TextStyle(color = ColorProvider(Color(0xFF9BE5CC)), fontSize = 13.sp))
+            block.children.forEachIndexed { childIndex, child -> RenderWidgetBlock(child, childIndex) }
+        }
+        else -> Text(
+            text = block.text,
+            style = TextStyle(
+                color = ColorProvider(if (index == 0) Color(0xFF9BE5CC) else Color(0xFFE7EEF2)),
+                fontSize = if (index == 0) 13.sp else 16.sp,
+                fontWeight = if (index == 0) FontWeight.Bold else FontWeight.Normal
+            )
+        )
     }
 }
