@@ -2,6 +2,14 @@
 
 All notable changes to Tool-Hubs are recorded here, newest first.
 
+## [Widget Maker 0.1.0]
+
+### Added
+- New standalone Android app module with a Compose block editor and live preview.
+- Shared JSON block model, local persistence and a Jetpack Glance home-screen widget.
+- Initial app-specific feature roadmap and Android release CI matrix entry.
+
+
 ## [Firefly Presence 0.2.1]
 
 ### Fixed

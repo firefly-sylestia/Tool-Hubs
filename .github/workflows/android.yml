@@ -93,6 +93,9 @@ jobs:
           - name: firefly-presence
             task: :tools:firefly-presence:assembleRelease
             apk: tools/firefly-presence/build/outputs/apk/release/*.apk
+          - name: widget-maker
+            task: :tools:widget-maker:assembleRelease
+            apk: tools/widget-maker/build/outputs/apk/release/*.apk
 
     steps:
       - name: Check out Tool Hubs

@@ -12,6 +12,7 @@ Electron app on a separate toolchain and does not build through Gradle.
 | `:tools:chime` | Chime — alarms, reminders and a chiming clock | **Active development** |
 | `:tools:firefly-presence` | Firefly Presence — Amazon Music to Spotify listening bridge | **New** |
 | `:tools:network-switcher` | 5G Reconnect — network observability and automatic 5G recovery | **Active development** |
+| `:tools:widget-maker` | Widget Maker — visual home-screen widget studio | **New** |
 | `:tools:data-warden` | Data Warden — mobile data protection | Frozen |
 
 Shared code:
@@ -28,7 +29,7 @@ Desktop (not a Gradle module, so it is not part of the Android build):
 | --- | --- | --- |
 | `desktop/mc-launcher` | MC Launcher — a desktop launcher for an existing Minecraft installation | Newly imported |
 
-> **Current focus: `:tools:chime` and `:tools:network-switcher`.** The calculator, Music Analyzer and
+> **Current focus: `:tools:chime`, `:tools:network-switcher` and the newly authorized `:tools:widget-maker`.** The calculator, Music Analyzer and
 > Music Visualizer apps have been removed from the repository, and Data Warden is left untouched —
 > the shared theme tokens, header and metric primitives keep their existing values so it goes on
 > rendering exactly as it did. See [`AGENTS.md`](AGENTS.md) for the working rules.
@@ -40,6 +41,10 @@ track to Spotify search. Its first milestone includes user-granted media-session
 live title/artist/album display. Spotify OAuth, catalogue matching and verified playback
 synchronization are planned next. See [the app README](tools/firefly-presence/README.md) for
 the current implementation and Spotify Free limitations.
+
+## Widget Maker
+
+Widget Maker is a standalone visual home-screen widget studio. Its first foundation includes a Compose block editor, a shared JSON block model, local persistence and a real Jetpack Glance widget. The editor/widget runtime is being expanded in stages; multi-player media controls, live data, automation and optional Shizuku actions are on its roadmap. See [`tools/widget-maker/README.md`](tools/widget-maker/README.md) for the feature plan and current platform boundaries.
 
 ## Network Switcher (5G Reconnect)
 
@@ -115,6 +120,7 @@ that touches the radio.
 # Release APK for the currently active tool
 gradle :tools:chime:assembleRelease
 gradle :tools:network-switcher:assembleRelease
+gradle :tools:widget-maker:assembleRelease
 
 # Debug APK during development
 gradle :tools:network-switcher:assembleDebug
