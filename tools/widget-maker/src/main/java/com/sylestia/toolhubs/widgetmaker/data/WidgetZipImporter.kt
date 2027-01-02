@@ -9,22 +9,19 @@ import com.google.gson.JsonParser
 import com.sylestia.toolhubs.widgetmaker.model.WidgetBlock
 import java.util.zip.ZipInputStream
 
-/**
- * Imports a Widget Maker ZIP bundle containing cascade.json, widget.json or
- * structure.json. Entries are read in memory; archive paths are never extracted.
- */
+/** Imports native cascade JSON bundles and Cascade .casw ZIP bundles. */
 object WidgetZipImporter {
     private const val MAX_ARCHIVE_BYTES = 12 * 1024 * 1024
-    private const val MAX_JSON_BYTES = 2 * 1024 * 1024
     private const val MAX_ENTRIES = 128
-    private val acceptedNames = setOf("cascade.json", "widget.json", "structure.json")
+    private const val MAX_ENTRY_BYTES = 2 * 1024 * 1024
+    private val structureNames = setOf("cascade.json", "widget.json", "structure.json")
 
     fun import(context: Context, uri: Uri): List<WidgetBlock> {
-        val json = context.contentResolver.openInputStream(uri)?.use { input ->
+        val entries = linkedMapOf<String, ByteArray>()
+        context.contentResolver.openInputStream(uri)?.use { input ->
             ZipInputStream(input).use { zip ->
                 var totalBytes = 0
                 var count = 0
-                var found: String? = null
                 while (true) {
                     val entry = zip.nextEntry ?: break
                     count++
@@ -34,32 +31,53 @@ object WidgetZipImporter {
                         "The ZIP contains an unsafe file path."
                     }
                     if (!entry.isDirectory) {
-                        val isStructure = safeName.substringAfterLast('/').lowercase() in acceptedNames
-                        val limit = if (isStructure) MAX_JSON_BYTES else MAX_ARCHIVE_BYTES
-                        val bytes = zip.readEntryBounded(limit)
+                        val bytes = zip.readEntryBounded(MAX_ENTRY_BYTES)
                         totalBytes += bytes.size
                         require(totalBytes <= MAX_ARCHIVE_BYTES) { "The uncompressed ZIP content exceeds 12 MB." }
-                        if (isStructure) {
-                            found = bytes.toString(Charsets.UTF_8)
-                            break
-                        }
+                        entries[safeName.substringAfterLast('/').lowercase()] = bytes
                     }
                     zip.closeEntry()
                 }
-                found ?: throw IllegalArgumentException("No cascade.json, widget.json or structure.json was found in this ZIP.")
             }
         } ?: throw IllegalArgumentException("Could not open this ZIP file.")
-        val root = JsonParser.parseString(json)
+
+        val manifestBytes = entries["manifest.json"]
+        if (manifestBytes != null) {
+            val manifest = runCatching { JsonParser.parseString(manifestBytes.toString(Charsets.UTF_8)).asJsonObject }
+                .getOrElse { throw IllegalArgumentException("The ZIP manifest is not valid JSON.") }
+            if (manifest.string("format", "").equals("casw", ignoreCase = true)) {
+                return importCasw(manifest, entries)
+            }
+        }
+
+        val structure = entries.entries.firstOrNull { it.key in structureNames }?.value
+            ?: throw IllegalArgumentException("No supported cascade.json or Cascade .casw manifest was found.")
+        val root = JsonParser.parseString(structure.toString(Charsets.UTF_8))
         val document = root.takeIf { it.isJsonObject }?.asJsonObject
             ?: throw IllegalArgumentException("The widget structure must be a JSON object.")
-        val payload = document.getAsJsonObject("widget")
-            ?: document.getAsJsonObject("cascade")
-            ?: document
+        val payload = document.getAsJsonObject("widget") ?: document.getAsJsonObject("cascade") ?: document
         val nodes = payload.get("blocks") ?: payload.get("elements") ?: payload.get("children")
         val blocks = nodes?.let(::parseBlocks)
             ?: throw IllegalArgumentException("The cascade file needs a blocks, elements or children array.")
         require(blocks.isNotEmpty()) { "This widget structure does not contain any blocks." }
         return blocks
+    }
+
+    private fun importCasw(manifest: JsonObject, entries: Map<String, ByteArray>): List<WidgetBlock> {
+        val version = manifest.get("version")?.takeIf { it.isJsonPrimitive }?.asInt ?: 1
+        require(version == 1) { "This Cascade bundle version is not supported yet." }
+        require(entries.containsKey("widget.html")) { "The Cascade bundle is missing widget.html." }
+        require(entries.containsKey("widget.css")) { "The Cascade bundle is missing widget.css." }
+        require(entries.containsKey("widget.js")) { "The Cascade bundle is missing widget.js." }
+        val html = entries.getValue("widget.html").toString(Charsets.UTF_8)
+        require(html.contains("data-cascade-action") || html.contains("{{track-name}}")) {
+            "This Cascade widget does not contain a supported widget layout."
+        }
+        val name = manifest.string("name", "Imported Cascade widget").take(80)
+        val size = manifest.string("size", "4x2").take(8)
+        // Cascade JavaScript is deliberately not executed. The native renderer maps
+        // supported music tokens/actions to Android MediaSession controls.
+        return listOf(WidgetBlock(type = "music-player", text = "$name|$size"))
     }
 
     private fun ZipInputStream.readEntryBounded(limit: Int): ByteArray {
@@ -69,9 +87,7 @@ object WidgetZipImporter {
             val count = read(buffer)
             if (count < 0) break
             if (count == 0) continue
-            if (output.size() + count > limit) {
-                throw IllegalArgumentException("A ZIP entry exceeds the allowed size limit.")
-            }
+            if (output.size() + count > limit) throw IllegalArgumentException("A ZIP entry exceeds the 2 MB size limit.")
             output.write(buffer, 0, count)
         }
         return output.toByteArray()
@@ -84,7 +100,7 @@ object WidgetZipImporter {
         require(array.size() <= 250) { "A widget can contain at most 250 blocks." }
         return array.map { element ->
             require(element.isJsonObject) { "Each widget block must be an object." }
-            val obj: JsonObject = element.asJsonObject
+            val obj = element.asJsonObject
             val type = obj.string("type", "text").lowercase()
             require(type in setOf("text", "image", "button", "progress", "ring", "list", "spacer", "container")) {
                 "Unsupported widget block type: $type"
