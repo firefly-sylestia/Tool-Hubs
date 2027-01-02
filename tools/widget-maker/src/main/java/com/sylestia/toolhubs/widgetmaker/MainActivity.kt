@@ -2,9 +2,11 @@ package com.sylestia.toolhubs.widgetmaker
 
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.content.Intent
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -135,7 +137,7 @@ private fun WidgetMakerScreen(context: ComponentActivity) {
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { importLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF263B38), contentColor = Color(0xFFB9F3DD))) {
-                        Text("Open .ZIP")
+                        Text("Open .CASW / ZIP")
                     }
                     Button(onClick = { blocks.add(WidgetBlock(type = selectedType, text = if (selectedType == "spacer") "" else "New $selectedType")) }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF263B38), contentColor = Color(0xFFB9F3DD))) {
                         Text("Add block")
@@ -152,6 +154,7 @@ private fun WidgetMakerScreen(context: ComponentActivity) {
                         status = if (pinWidget(context)) "Android opened the home-screen pin request. Confirm placement in your launcher." else "Your launcher does not support the native pin-widget request."
                     }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF263B38), contentColor = Color(0xFFB9F3DD))) { Text("Add to Home") }
                 }
+                Button(onClick = { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF202020), contentColor = Color(0xFFE7EEF2))) { Text("Enable music controls") }
                 Text(status, color = Color(0xFF82929D), fontSize = 11.sp)
             }
         }
@@ -161,6 +164,14 @@ private fun WidgetMakerScreen(context: ComponentActivity) {
 @Composable
 private fun PreviewBlock(block: WidgetBlock) {
     when (block.type) {
+        "music-player" -> Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF101010)), shape = RoundedCornerShape(20.dp)) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(block.text.substringBefore('|').uppercase(), color = Color(0xFF999999), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Text("NOT PLAYING", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text("Play music on your phone", color = Color(0xFF999999), fontSize = 11.sp)
+                Text("Ⅱ◀        ▶        ▶Ⅱ", color = Color.White, fontSize = 13.sp)
+            }
+        }
         "spacer" -> Spacer(Modifier.height(8.dp))
         "container", "list" -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (block.text.isNotBlank()) Text(block.text, color = Color(0xFF9BE5CC), fontSize = 13.sp)
