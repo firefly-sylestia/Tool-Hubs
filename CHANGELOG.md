@@ -2,6 +2,12 @@
 
 All notable changes to Tool-Hubs are recorded here, newest first.
 
+## [Contacts 0.1.1]
+
+### Fixed
+- Read company names through the Data table so the organization query compiles.
+- Treat the avatar colour list and its pair as one `Pair<Color, Color>` type so initials render.
+
 ## [Contacts 0.1.0]
 
 ### Added

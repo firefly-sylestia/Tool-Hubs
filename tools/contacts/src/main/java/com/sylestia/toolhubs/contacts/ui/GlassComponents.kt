@@ -497,9 +497,9 @@ fun ScreenHeader(
 fun ContactAvatar(name: String, size: Dp = 46.dp, graveyard: Boolean = false) {
     val palette = LocalContactsPalette.current
     val initials = remember(name) { initialsOf(name) }
-    val colors = remember(name, graveyard, palette.dark) {
+    val colors: Pair<Color, Color> = remember(name, graveyard, palette.dark) {
         if (graveyard) {
-            listOf(palette.inkSoft.copy(alpha = 0.55f), palette.inkFaint.copy(alpha = 0.65f))
+            palette.inkSoft.copy(alpha = 0.55f) to palette.inkFaint.copy(alpha = 0.65f)
         } else {
             val pairs = listOf(
                 palette.sky to palette.grape,
@@ -516,7 +516,7 @@ fun ContactAvatar(name: String, size: Dp = 46.dp, graveyard: Boolean = false) {
         Modifier
             .size(size)
             .clip(CircleShape)
-            .background(Brush.linearGradient(listOf(colors[0], colors[1])))
+            .background(Brush.linearGradient(listOf(colors.first, colors.second)))
             .border(1.dp, Color.White.copy(alpha = 0.4f), CircleShape),
         contentAlignment = Alignment.Center,
     ) {

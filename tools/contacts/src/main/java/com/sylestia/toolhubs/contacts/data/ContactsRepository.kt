@@ -79,10 +79,10 @@ object ContactsRepository {
 
         val companyByContact = mutableMapOf<Long, String>()
         resolver.query(
-            Organization.CONTENT_URI,
+            ContactsContract.Data.CONTENT_URI,
             arrayOf(ContactsContract.Data.CONTACT_ID, Organization.COMPANY),
-            null,
-            null,
+            "${ContactsContract.Data.MIMETYPE}=?",
+            arrayOf(Organization.CONTENT_ITEM_TYPE),
             null,
         )?.use { cursor ->
             val idIndex = cursor.getColumnIndexOrThrow(ContactsContract.Data.CONTACT_ID)
